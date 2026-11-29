@@ -84,10 +84,16 @@ export function rehypeMermaid(options = {}) {
 		let diagramIndex = 0;
 
 		visit(tree, "element", (node) => {
-			if (
-				node.tagName !== "div" ||
-				!node.properties?.className?.includes("mermaid-container")
-			) {
+			if (node.tagName !== "div" || !node.properties) {
+				return;
+			}
+			const classProp = node.properties.className;
+			const hasMarker = Array.isArray(classProp)
+				? classProp.includes("mermaid-container")
+				: typeof classProp === "string"
+					? classProp.split(/\s+/).includes("mermaid-container")
+					: false;
+			if (!hasMarker) {
 				return;
 			}
 

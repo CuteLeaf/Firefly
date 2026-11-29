@@ -295,7 +295,6 @@ export default defineConfig({
 					? [remarkAdmonitionToBlockquoteCallout]
 					: []),
 				remarkMath,
-				remarkReadingTime,
 				remarkWikiLink,
 				remarkImageGrid,
 				remarkExcerpt,
@@ -304,6 +303,7 @@ export default defineConfig({
 				parseDirectiveNode,
 				remarkMermaid,
 				[remarkPlantuml, plantumlConfig],
+				remarkReadingTime,
 			],
 			rehypePlugins: [
 				rehypeKatex,

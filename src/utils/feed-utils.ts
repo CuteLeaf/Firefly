@@ -62,18 +62,22 @@ export function cdataWrapped(text: string): string {
  */
 function collapseFeedWhitespace(html: string): string {
 	const protectedBlocks: string[] = [];
+	const sentinel = (index: number) => `@@FIREFLY_PRE_BLOCK_9d4f2a_${index}@@`;
 	const masked = html.replace(
 		/<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>/gi,
 		(match) => {
 			protectedBlocks.push(match);
-			return `@@PRE_BLOCK_${protectedBlocks.length - 1}@@`;
+			return sentinel(protectedBlocks.length - 1);
 		},
 	);
 	// 3+ 个连续换行（即 2+ 个空行）折叠为一个空行，保留单个空行作为段落分隔
 	const collapsed = masked.replace(/\n[ \t]*\n[ \t]*\n+/g, "\n\n");
-	return collapsed.replace(/@@PRE_BLOCK_(\d+)@@/g, (_, index) => {
-		return protectedBlocks[Number(index)];
-	});
+	return collapsed.replace(
+		/@@FIREFLY_PRE_BLOCK_9d4f2a_(\d+)@@/g,
+		(match, index) => {
+			return protectedBlocks[Number(index)] ?? match;
+		},
+	);
 }
 
 /**
