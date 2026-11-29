@@ -29,6 +29,10 @@
 	function initInteraction(container) {
 		if (container.dataset.pzInit === "true") return;
 		container.dataset.pzInit = "true";
+		// reinit 时旧监听器须随旧控制栏一起移除，否则每次重试多留一组回调
+		if (container._pzAbort) container._pzAbort.abort();
+		container._pzAbort = new AbortController();
+		var signal = container._pzAbort.signal;
 
 		// 收集所有可操作的目标元素（Mermaid 有 light+dark 两个 SVG）
 		var targets = Array.from(
@@ -91,11 +95,15 @@
 			el.className = "diagram-ctrl-btn";
 			el.textContent = b[0];
 			el.title = b[1];
-			el.addEventListener("click", (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				b[2]();
-			});
+			el.addEventListener(
+				"click",
+				(e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					b[2]();
+				},
+				{ signal },
+			);
 			controls.appendChild(el);
 		});
 		container.appendChild(controls);

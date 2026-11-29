@@ -151,7 +151,8 @@ export async function fetchMemos(
 
 	const promise = fetchMemosInternal(memosApiUrl, options);
 	pendingRequests.set(cacheKey, promise);
-	promise.finally(() => pendingRequests.delete(cacheKey));
+	// 同上：消费 finally 的派生 Promise，避免重复请求失败时触发 unhandledrejection
+	promise.finally(() => pendingRequests.delete(cacheKey)).catch(() => {});
 	return promise;
 }
 
