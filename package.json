@@ -22,7 +22,8 @@
     "preinstall": "npx only-allow pnpm",
     "lqips": "npx tsx scripts/generate-lqips.ts",
     "github-cards": "npx tsx scripts/generate-github-card-data.ts",
-    "test:code-groups": "playwright test"
+    "test:code-groups": "playwright test",
+    "test:unit": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
