@@ -24,7 +24,11 @@ export function rehypePlantuml() {
 	return (tree) => {
 		let foundAny = false;
 		let diagramIndex = 0;
-
+		const usedIds = new Set();
+		visit(tree, "element", (node) => {
+			const id = node.properties?.id;
+			if (typeof id === "string") usedIds.add(id);
+		});
 		visit(tree, "element", (node) => {
 			if (node.tagName !== "div" || !node.properties) {
 				return;
@@ -59,7 +63,11 @@ export function rehypePlantuml() {
 				return;
 			}
 
-			const diagramId = `plantuml-${diagramIndex++}`;
+			let diagramId = `plantuml-${diagramIndex++}`;
+			while (usedIds.has(diagramId)) {
+				diagramId = `plantuml-${diagramIndex++}`;
+			}
+			usedIds.add(diagramId);
 
 			const img = h("img", {
 				class: PLANTUML_IMAGE,

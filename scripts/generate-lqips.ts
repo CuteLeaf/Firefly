@@ -75,17 +75,30 @@ async function main() {
 		return;
 	}
 
-	// 每次全量重算：仅 2×2 缩放，代价很小；避免原位换图后沿用旧占位色
-	const lqips: LqipMap = {};
+	// 每次全量重算：仅 2×2 缩放，代价很小；避免原位换图后沿用旧占位色。
+	// 以旧表为底，单张图片失败时保留旧值；只删除已不存在的图片键。
+	let existing: LqipMap = {};
+	try {
+		existing = JSON.parse(await fs.readFile(OUTPUT_FILE, "utf-8")) as LqipMap;
+	} catch {
+		// 首次生成或旧文件损坏时从空表开始
+	}
+	const lqips: LqipMap = { ...existing };
+	const seen = new Set<string>();
 	let processed = 0;
 	for (const file of files) {
 		const filePath = path.resolve(file);
+		const key = filePathToKey(file);
+		seen.add(key);
 		process.stdout.write(`\rProcessing ${processed + 1}/${files.length}...`);
 		const compact = await processImage(filePath);
 		if (compact !== null) {
-			lqips[filePathToKey(file)] = compact;
+			lqips[key] = compact;
 			processed++;
 		}
+	}
+	for (const key of Object.keys(lqips)) {
+		if (!seen.has(key)) delete lqips[key];
 	}
 
 	const dir = path.dirname(OUTPUT_FILE);
