@@ -647,7 +647,7 @@ export function applyStoredOverlaySettingsToDocument(): void {
 // Waves animation functions
 export function getDefaultWavesEnabled(): boolean {
 	const wavesConfig = backgroundWallpaper.common?.waves?.enable;
-	if (typeof wavesConfig === "object") {
+	if (typeof wavesConfig === "object" && wavesConfig !== null) {
 		// 如果是分设备配置，检查当前设备
 		const isMobile =
 			typeof window !== "undefined" ? window.innerWidth < 768 : false;
@@ -705,7 +705,7 @@ export function applyWavesEnabledToDocument(enabled: boolean): void {
 // Gradient transition functions
 export function getDefaultGradientEnabled(): boolean {
 	const gradientConfig = backgroundWallpaper.common?.gradient?.enable;
-	if (typeof gradientConfig === "object") {
+	if (typeof gradientConfig === "object" && gradientConfig !== null) {
 		const isMobile =
 			typeof window !== "undefined" ? window.innerWidth < 768 : false;
 		return isMobile

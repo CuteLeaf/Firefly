@@ -41,31 +41,27 @@ const heading =
 </MainGridLayout>
 
 <script>
-  // 响应式分页处理脚本
+  // 设备类（device-mobile / device-tablet / device-desktop）供 main.css 的 .pagination-info 响应式规则使用
   document.addEventListener("DOMContentLoaded", function () {
-    // 如果启用了响应式分页，添加相应的CSS类
-    const responsiveEnabled = true; // ${siteConfig.pagination.responsive}
-    if (responsiveEnabled) {
-      const deviceType = getDeviceType();
-      document.body.classList.add(`device-${deviceType}`);
+    const deviceType = getDeviceType();
+    document.body.classList.add(`device-${deviceType}`);
 
-      // 监听窗口大小变化
-      let resizeTimeout: any;
-      window.addEventListener("resize", function () {
-        clearTimeout(resizeTimeout);
-        resizeTimeout = setTimeout(function () {
-          const newDeviceType = getDeviceType();
-          const currentDeviceType = document.body.className.match(
-            /device-(mobile|tablet|desktop)/
-          )?.[1];
+    // 监听窗口大小变化，跨断点时替换设备类
+    let resizeTimeout: any;
+    window.addEventListener("resize", function () {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(function () {
+        const newDeviceType = getDeviceType();
+        const currentDeviceType = document.body.className.match(
+          /device-(mobile|tablet|desktop)/
+        )?.[1];
 
-          if (currentDeviceType !== newDeviceType) {
-            document.body.classList.remove(`device-${currentDeviceType}`);
-            document.body.classList.add(`device-${newDeviceType}`);
-          }
-        }, 250);
-      });
-    }
+        if (currentDeviceType !== newDeviceType) {
+          document.body.classList.remove(`device-${currentDeviceType}`);
+          document.body.classList.add(`device-${newDeviceType}`);
+        }
+      }, 250);
+    });
   });
 
   function getDeviceType() {
