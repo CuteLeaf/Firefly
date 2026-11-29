@@ -49,6 +49,9 @@ export async function fetchVndbUlist(
 	}
 
 	const data = (await response.json()) as VndbUlistResponse;
+	if (!Array.isArray(data?.results)) {
+		throw new Error("[VNDB] 响应缺少 results");
+	}
 	return {
 		...data,
 		results: data.results.map((item) => {

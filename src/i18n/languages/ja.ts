@@ -236,6 +236,9 @@ export const ja: Translation = {
 	[Key.bilibiliNotConfigured]: "Bilibiliデータソースが未設定",
 	[Key.bilibiliNotConfiguredDesc]:
 		"src/config/siteConfig.ts で bilibili.uid を設定してください",
+	[Key.bilibiliFetchError]: "Bilibili データの読み込みに失敗しました",
+	[Key.bilibiliFetchErrorDesc]:
+		"ビルド時に追番データを取得できませんでした。しばらくしてからお試しください。",
 
 	// 追番 - 共通コンポーネント
 	[Key.animeTotal]: "合計",

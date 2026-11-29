@@ -237,6 +237,9 @@ export const ru: Translation = {
 	[Key.bilibiliNotConfigured]: "Источник данных Bilibili не настроен",
 	[Key.bilibiliNotConfiguredDesc]:
 		"Настройте bilibili.uid в src/config/siteConfig.ts",
+	[Key.bilibiliFetchError]: "Не удалось загрузить данные Bilibili",
+	[Key.bilibiliFetchErrorDesc]:
+		"Не удалось получить список подписок во время сборки. Повторите попытку позже.",
 
 	// Отслеживание аниме - общие компоненты
 	[Key.animeTotal]: "Всего",
