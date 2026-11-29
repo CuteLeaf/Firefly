@@ -10,16 +10,6 @@ import {
 } from "./utils/diagramConstants.js";
 import { extractText } from "./utils/extractText.js";
 
-/**
- * 生成当前 HAST 节点的随机 id，避免同一页多个图表冲突。
- *
- * @returns {string}
- */
-function generateId() {
-	const rand = Math.random().toString(36).slice(2, 8);
-	return `plantuml-${rand}`;
-}
-
 /** 已注入客户端脚本的 tree 集合，用于避免同一 tree 多次注入 */
 const scriptInjectedTrees = new WeakSet();
 
@@ -33,7 +23,12 @@ const scriptInjectedTrees = new WeakSet();
 export function rehypePlantuml() {
 	return (tree) => {
 		let foundAny = false;
-
+		let diagramIndex = 0;
+		const usedIds = new Set();
+		visit(tree, "element", (node) => {
+			const id = node.properties?.id;
+			if (typeof id === "string") usedIds.add(id);
+		});
 		visit(tree, "element", (node) => {
 			if (node.tagName !== "div" || !node.properties) {
 				return;
@@ -68,7 +63,11 @@ export function rehypePlantuml() {
 				return;
 			}
 
-			const diagramId = generateId();
+			let diagramId = `plantuml-${diagramIndex++}`;
+			while (usedIds.has(diagramId)) {
+				diagramId = `plantuml-${diagramIndex++}`;
+			}
+			usedIds.add(diagramId);
 
 			const img = h("img", {
 				class: PLANTUML_IMAGE,

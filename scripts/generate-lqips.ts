@@ -66,18 +66,6 @@ function filePathToKey(filePath: string): string {
 }
 
 async function main() {
-	// 读取已有的 lqips.json
-	let existingLqips: LqipMap = {};
-	try {
-		const content = await fs.readFile(OUTPUT_FILE, "utf-8");
-		existingLqips = JSON.parse(content);
-		console.log(
-			`Loaded ${Object.keys(existingLqips).length} existing entries from ${OUTPUT_FILE}`,
-		);
-	} catch {
-		console.log(`No existing ${OUTPUT_FILE} found, will create new.`);
-	}
-
 	const files = await glob("{src,public}/**/*.{png,jpg,jpeg,webp,avif}", {
 		ignore: IGNORE_DIRS,
 	});
@@ -87,46 +75,48 @@ async function main() {
 		return;
 	}
 
-	// 移除已不存在的图片数据
-	const currentKeys = new Set(files.map((file) => filePathToKey(file)));
-	const removedKeys = Object.keys(existingLqips).filter(
-		(key) => !currentKeys.has(key),
-	);
-	for (const key of removedKeys) {
-		delete existingLqips[key];
-	}
-	if (removedKeys.length > 0) {
-		console.log(
-			`Removed ${removedKeys.length} stale entries: ${removedKeys.join(", ")}`,
-		);
-	}
-
-	// 过滤掉已有数据的图片
-	const newFiles = files.filter((file) => {
-		const key = filePathToKey(file);
-		return !(key in existingLqips);
-	});
-
-	console.log(
-		`Found ${files.length} images, ${newFiles.length} new to process.`,
-	);
-
-	const lqips: LqipMap = { ...existingLqips };
-	let processed = 0;
-
-	if (newFiles.length > 0) {
-		for (const file of newFiles) {
-			const filePath = path.resolve(file);
-			process.stdout.write(
-				`\rProcessing ${processed + 1}/${newFiles.length}...`,
-			);
-			const compact = await processImage(filePath);
-			if (compact !== null) {
-				const key = filePathToKey(file);
-				lqips[key] = compact;
-				processed++;
-			}
+	const snapshot = async (file: string): Promise<string> => {
+		try {
+			const stat = await fs.stat(file);
+			return `${stat.size}:${stat.mtimeMs}`;
+		} catch {
+			return "missing";
 		}
+	};
+	const inputsBefore = await Promise.all(files.map(snapshot));
+
+	// 每次全量重算：仅 2×2 缩放，代价很小；避免原位换图后沿用旧占位色。
+	// 以旧表为底，单张图片失败时保留旧值；只删除已不存在的图片键。
+	let existing: LqipMap = {};
+	try {
+		existing = JSON.parse(await fs.readFile(OUTPUT_FILE, "utf-8")) as LqipMap;
+	} catch {
+		// 首次生成或旧文件损坏时从空表开始
+	}
+	const lqips: LqipMap = { ...existing };
+	const seen = new Set<string>();
+	let processed = 0;
+	for (const file of files) {
+		const filePath = path.resolve(file);
+		const key = filePathToKey(file);
+		seen.add(key);
+		process.stdout.write(`\rProcessing ${processed + 1}/${files.length}...`);
+		const compact = await processImage(filePath);
+		if (compact !== null) {
+			lqips[key] = compact;
+			processed++;
+		}
+	}
+	for (const key of Object.keys(lqips)) {
+		if (!seen.has(key)) delete lqips[key];
+	}
+
+	const inputsAfter = await Promise.all(files.map(snapshot));
+	if (inputsAfter.some((value, index) => value !== inputsBefore[index])) {
+		console.error(
+			"Images changed during LQIP generation; skipping write so the next run can recompute.",
+		);
+		return;
 	}
 
 	const dir = path.dirname(OUTPUT_FILE);
@@ -134,7 +124,7 @@ async function main() {
 	await fs.writeFile(OUTPUT_FILE, JSON.stringify(lqips, null, 2), "utf-8");
 
 	console.log(
-		`\nDone! Processed ${processed}/${newFiles.length} new images. Total: ${Object.keys(lqips).length}. Output: ${OUTPUT_FILE}`,
+		`\nDone! Processed ${processed}/${files.length} images. Total: ${Object.keys(lqips).length}. Output: ${OUTPUT_FILE}`,
 	);
 }
 

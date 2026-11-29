@@ -1,9 +1,12 @@
 /// <reference types="mdast" />
+import { createHash } from "node:crypto";
 import { h } from "hastscript";
 import githubCardData from "../constants/github-card-data.json" with {
 	type: "json",
 };
 import { isValidGithubRepository } from "../utils/github-card-utils.ts";
+
+const githubCardOccurrences = new WeakMap();
 
 /**
  * Creates a GitHub Card component.
@@ -11,9 +14,10 @@ import { isValidGithubRepository } from "../utils/github-card-utils.ts";
  * @param {Object} properties - The properties of the component.
  * @param {string} properties.repo - The GitHub repository in the format "owner/repo".
  * @param {import('mdast').RootContent[]} children - The children elements of the component.
+ * @param {{tree?: object}} [context] - The rehype-components context.
  * @returns {import('mdast').Parent} The created GitHub Card component.
  */
-export function GithubCardComponent(properties, children) {
+export function GithubCardComponent(properties, children, context) {
 	if (Array.isArray(children) && children.length !== 0)
 		return h("div", { class: "hidden" }, [
 			'Invalid directive. ("github" directive must be leaf type "::github{repo="owner/repo"}")',
@@ -27,7 +31,10 @@ export function GithubCardComponent(properties, children) {
 		);
 
 	const repo = properties.repo;
-	const cardUuid = `GC${Math.random().toString(36).slice(-6)}`; // Collisions are not important
+	const tree = context?.tree;
+	const occurrence = tree ? (githubCardOccurrences.get(tree) ?? 0) : 0;
+	if (tree) githubCardOccurrences.set(tree, occurrence + 1);
+	const cardUuid = `GC${createHash("sha256").update(repo).digest("hex").slice(0, 6)}-${occurrence}`;
 	const data = githubCardData[repo.toLowerCase()] ?? null;
 	const hasData = data !== null;
 
