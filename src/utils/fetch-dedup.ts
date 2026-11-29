@@ -14,6 +14,7 @@ export function fetchWithDedup<T>(url: string): Promise<T> {
 		return r.json() as Promise<T>;
 	});
 	pendingFetches.set(url, promise);
-	promise.finally(() => pendingFetches.delete(url));
+	// finally 返回的派生 Promise 若失败会产生未处理的 rejection；调用方仍处理原 promise
+	promise.finally(() => pendingFetches.delete(url)).catch(() => {});
 	return promise;
 }

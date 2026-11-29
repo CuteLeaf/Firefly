@@ -99,6 +99,9 @@ onMount(() => {
 			document.addEventListener("pagefindready", initialize, {
 				once: true,
 			});
+			document.addEventListener("pagefindloaderror", initialize, {
+				once: true,
+			});
 		}
 	}
 });

@@ -201,8 +201,8 @@ export function initImmersiveReading(): void {
 	IR.btn = document.getElementById("immersive-reading-btn");
 	IR.tocBtn = document.getElementById("immersive-toc-toggle-btn");
 	IR.toc = document.getElementById("immersive-toc");
+	// TOC 容器随 Swup 换页被替换，须在每次 init 重绑；仅在首次 init 注册全局监听
 	bindImmersiveTOCNav();
-	updateImmersiveReadingVisibility();
 
 	// 跨 Swup 切到另一篇文章时若仍在沉浸态，重建目录（SSR 锚点已过期）
 	if (IR.isImmersive) setupImmersiveTOC();
@@ -212,6 +212,7 @@ export function initImmersiveReading(): void {
 	if (cfg.enable !== false && cfg.defaultOn && isPostPage()) {
 		enterImmersiveReading();
 	}
+	updateImmersiveReadingVisibility();
 
 	// 防止 Swup 切页重跑脚本时重复注册监听器
 	if (!window.__immersiveReadingInit) {
