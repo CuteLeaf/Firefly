@@ -22,18 +22,22 @@ const NSFW_KEYWORDS = [
 	"エロ",
 ];
 
+const NSFW_KEYWORDS_LOWER = new Set(NSFW_KEYWORDS.map((k) => k.toLowerCase()));
+const isNsfwName = (name?: string) =>
+	name ? NSFW_KEYWORDS_LOWER.has(name.trim().toLowerCase()) : false;
+
 export function isVndbNsfw(item: VndbUlistEntry): boolean {
 	const img = item.vn?.image;
 	// VNDB 以自带图片评分为权威信号，共用词表作为标签补充
 	return (
 		(img?.sexual ?? 0) > 1 ||
 		(img?.violence ?? 0) > 1 ||
-		(item.vn?.tags ?? []).some((t) => NSFW_KEYWORDS.includes(t.name))
+		(item.vn?.tags ?? []).some((t) => isNsfwName(t.name))
 	);
 }
 
 export function isMalNsfw(item: MalListItem): boolean {
-	return (item.node?.genres ?? []).some((g) => NSFW_KEYWORDS.includes(g.name));
+	return (item.node?.genres ?? []).some((g) => isNsfwName(g.name));
 }
 
 export function isBangumiNsfw(item: UserSubjectCollection): boolean {
@@ -42,7 +46,7 @@ export function isBangumiNsfw(item: UserSubjectCollection): boolean {
 		...(item.tags ?? []),
 		...(item.subject?.tags ?? []).map((t) => t.name),
 	];
-	return names.some((n) => NSFW_KEYWORDS.includes(n)); // 标签回退
+	return names.some((n) => isNsfwName(n));
 }
 
 // mode === "hide" 时过滤掉 NSFW 条目

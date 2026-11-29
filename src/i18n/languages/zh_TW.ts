@@ -234,6 +234,8 @@ export const zh_TW: Translation = {
 	[Key.bilibiliNotConfigured]: "未配置嗶哩嗶哩資料來源",
 	[Key.bilibiliNotConfiguredDesc]:
 		"請在 src/config/siteConfig.ts 中配置 bilibili.uid",
+	[Key.bilibiliFetchError]: "嗶哩嗶哩資料載入失敗",
+	[Key.bilibiliFetchErrorDesc]: "建置時無法取得追番資料，請稍後重試。",
 
 	// 追番 - 公共組件
 	[Key.animeTotal]: "總追番",

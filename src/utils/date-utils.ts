@@ -57,7 +57,8 @@ export function formatDateI18n(
 	includeTime?: boolean,
 ): string {
 	const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
-	const lang = siteConfig.lang || "en";
+	if (!date || Number.isNaN(date.getTime())) return "";
+	const lang = (siteConfig.lang || "en").replace("-", "_");
 
 	// 根据语言设置不同的日期格式
 	const options: Intl.DateTimeFormatOptions = {

@@ -232,6 +232,8 @@ export const zh_CN: Translation = {
 	[Key.bilibiliNotConfigured]: "未配置哔哩哔哩数据源",
 	[Key.bilibiliNotConfiguredDesc]:
 		"请在 src/config/siteConfig.ts 中配置 bilibili.uid",
+	[Key.bilibiliFetchError]: "哔哩哔哩数据加载失败",
+	[Key.bilibiliFetchErrorDesc]: "构建时无法获取追番数据，请稍后重试。",
 
 	// 追番 - 公共组件
 	[Key.animeTotal]: "总追番",

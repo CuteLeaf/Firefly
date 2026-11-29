@@ -237,6 +237,9 @@ export const en: Translation = {
 	[Key.bilibiliNotConfigured]: "Bilibili not configured",
 	[Key.bilibiliNotConfiguredDesc]:
 		"Configure bilibili.uid in src/config/siteConfig.ts",
+	[Key.bilibiliFetchError]: "Failed to load Bilibili data",
+	[Key.bilibiliFetchErrorDesc]:
+		"Could not fetch the follow list during the build. Please try again later.",
 
 	// Anime Tracking - Shared components
 	[Key.animeTotal]: "Total",

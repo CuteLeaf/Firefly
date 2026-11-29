@@ -236,6 +236,9 @@ export const ko: Translation = {
 	[Key.bilibiliNotConfigured]: "Bilibili 데이터 소스가 설정되지 않았습니다",
 	[Key.bilibiliNotConfiguredDesc]:
 		"src/config/siteConfig.ts에서 bilibili.uid를 설정하세요",
+	[Key.bilibiliFetchError]: "Bilibili 데이터를 불러오지 못했습니다",
+	[Key.bilibiliFetchErrorDesc]:
+		"빌드 중 시청 목록을 가져올 수 없습니다. 나중에 다시 시도해 주세요.",
 
 	// Anime Tracking - Shared components
 	[Key.animeTotal]: "총계",
