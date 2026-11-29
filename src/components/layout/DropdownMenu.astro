@@ -78,12 +78,13 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 	}
 
 	.dropdown-menu {
-		@apply absolute top-full left-0 pt-2 pointer-events-none z-50;
+		@apply absolute top-full left-0 pt-2 pointer-events-none z-50 invisible;
 	}
 
 	.dropdown-container:hover .dropdown-menu,
-	.dropdown-container:focus-within .dropdown-menu {
-		@apply pointer-events-auto;
+	.dropdown-container:focus-within .dropdown-menu,
+	.dropdown-container:has([aria-expanded="true"]) .dropdown-menu {
+		@apply pointer-events-auto visible;
 	}
 
 	.dropdown-container:hover .dropdown-arrow,
