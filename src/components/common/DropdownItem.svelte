@@ -39,6 +39,7 @@ const allClasses = $derived.by(() => {
 	class={allClasses}
 	{onclick}
 	{role}
+	type="button"
 	{...restProps}
 >
 	{#if children}

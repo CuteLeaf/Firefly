@@ -472,7 +472,6 @@ html {
     }
 
     .dropdown-container:hover .dropdown-menu,
-    .dropdown-container:focus-within .dropdown-menu,
     .dropdown-container:has([aria-expanded="true"]) .dropdown-menu {
         @apply pointer-events-auto visible;
     }
@@ -526,7 +525,7 @@ html {
     }
 
     /* 无障碍支持 */
-    .dropdown-container:focus-within .dropdown-menu {
+    .dropdown-container:has([aria-expanded="true"]) .dropdown-menu {
         @apply pointer-events-auto;
     }
 
