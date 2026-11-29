@@ -68,8 +68,22 @@ const postsCollection: ContentCollection<PostData> = defineCollection({
 		draft: z.boolean().optional().default(false),
 		description: z.string().optional().default(""),
 		image: z.string().optional().default(""),
-		tags: z.array(z.string()).optional().default([]),
-		category: z.string().optional().nullable().default(""),
+		// schema 处统一 trim 并按篇去重：tag 计数、tag 页 URL、分类聚合必须使用同一个键
+		tags: z
+			.array(z.string())
+			.optional()
+			.default([])
+			.transform((tags) =>
+				[...new Set(tags.map((tag) => tag.trim()))].filter(
+					(tag) => tag.length > 0,
+				),
+			),
+		category: z
+			.string()
+			.optional()
+			.nullable()
+			.default("")
+			.transform((category) => category?.trim() ?? category),
 		lang: z.string().optional().default(""),
 		pinned: z.boolean().optional().default(false),
 		author: z.string().optional().default(""),

@@ -26,8 +26,8 @@ export interface BannerVisibilityState {
 	isWallpaperSwitchable: boolean;
 	isBackgroundEnabled: boolean;
 	hasWallpaper: boolean;
-	wavesEnabledOnDesktop: boolean | undefined;
-	wavesEnabledOnMobile: boolean | undefined;
+	wavesEnabledOnDesktop: boolean;
+	wavesEnabledOnMobile: boolean;
 	shouldRenderWaves: boolean;
 	gradientEnabledOnDesktop: boolean;
 	gradientEnabledOnMobile: boolean;
@@ -82,6 +82,20 @@ export function getBannerDescriptionWidth(
 	return `${Math.max(28, targetLineUnits).toFixed(1)}em`;
 }
 
+// `enable` 支持 boolean 或 {desktop,mobile}；越型的 null 按未配置处理，
+// 否则 typeof null === "object" 会让下面读 .desktop 抛 TypeError。
+function resolveDeviceEnable(
+	enable: boolean | { desktop?: boolean; mobile?: boolean } | null | undefined,
+	fallback: boolean,
+): { desktop: boolean; mobile: boolean } {
+	if (typeof enable === "object" && enable !== null)
+		return {
+			desktop: enable.desktop ?? fallback,
+			mobile: enable.mobile ?? fallback,
+		};
+	return { desktop: enable ?? fallback, mobile: enable ?? fallback };
+}
+
 /**
  * 计算横幅 / 渐变 / 水波纹的启用状态与各类 show-* 标志（SSR，纯配置读）。
  * 从 MainGridLayout.astro 的 frontmatter 迁出，逐字保留原逻辑。
@@ -107,23 +121,16 @@ export function getBannerVisibilityState(
 
 	const wavesConfig = backgroundWallpaper.common?.waves?.enable;
 	const wavesSwitchable = displaySettingsConfig.wavesSwitchable;
-	const wavesEnabledOnDesktop =
-		typeof wavesConfig === "object" ? wavesConfig.desktop : wavesConfig;
-	const wavesEnabledOnMobile =
-		typeof wavesConfig === "object" ? wavesConfig.mobile : wavesConfig;
+	const { desktop: wavesEnabledOnDesktop, mobile: wavesEnabledOnMobile } =
+		resolveDeviceEnable(wavesConfig, false);
 	const shouldRenderWaves =
 		wavesEnabledOnDesktop || wavesEnabledOnMobile || wavesSwitchable;
 
 	const gradientConfig = backgroundWallpaper.common?.gradient?.enable;
 	const gradientSwitchable = displaySettingsConfig.gradientSwitchable;
-	const gradientEnabledOnDesktop =
-		typeof gradientConfig === "object"
-			? gradientConfig.desktop
-			: (gradientConfig ?? true);
-	const gradientEnabledOnMobile =
-		typeof gradientConfig === "object"
-			? gradientConfig.mobile
-			: (gradientConfig ?? true);
+	// 水波纹关闭时渐变默认生效，故缺省为 true
+	const { desktop: gradientEnabledOnDesktop, mobile: gradientEnabledOnMobile } =
+		resolveDeviceEnable(gradientConfig, true);
 	const gradientHeight = backgroundWallpaper.common?.gradient?.height ?? "30vh";
 	const shouldRenderGradient =
 		gradientEnabledOnDesktop || gradientEnabledOnMobile || gradientSwitchable;

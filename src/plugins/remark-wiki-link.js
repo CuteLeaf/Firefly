@@ -388,9 +388,15 @@ function createWikiLinkCard(parsed, context) {
 	const published = formatPublishedDate(meta.data.published);
 	const category =
 		typeof meta.data.category === "string" ? meta.data.category.trim() : "";
-	const tags = Array.isArray(meta.data.tags)
-		? meta.data.tags.filter((tag) => typeof tag === "string" && tag)
-		: [];
+	const rawTags = Array.isArray(meta.data.tags) ? meta.data.tags : [];
+	// 预览走 gray-matter 直读原始 frontmatter，绕过了 schema transform，需自行修剪去重
+	const tags = Array.from(
+		new Set(
+			rawTags
+				.map((tag) => (typeof tag === "string" ? tag.trim() : ""))
+				.filter((tag) => tag.length > 0),
+		),
+	);
 
 	const metaItems = [];
 	if (published) {
