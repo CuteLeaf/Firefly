@@ -529,4 +529,16 @@ export const zh_CN: Translation = {
 	[Key.exitImmersiveReading]: "退出沉浸阅读",
 	[Key.tocExpand]: "展开目录",
 	[Key.tocCollapse]: "折叠目录",
+
+	// 通用界面标签与无障碍文本
+	[Key.navMenuLabel]: "导航菜单",
+	[Key.closeMenu]: "关闭菜单",
+	[Key.displaySettings]: "显示设置",
+	[Key.menu]: "菜单",
+	[Key.tabs]: "标签",
+	[Key.allRightsReserved]: "保留所有权利。",
+	[Key.generateSharePoster]: "生成分享海报",
+	[Key.posterImage]: "分享海报",
+	[Key.mobileBackgroundImage]: "博客移动端背景图片",
+	[Key.desktopBackgroundImage]: "博客桌面端背景图片",
 };

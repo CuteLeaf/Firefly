@@ -523,6 +523,18 @@ enum I18nKey {
 	exitImmersiveReading = "exitImmersiveReading",
 	tocExpand = "tocExpand",
 	tocCollapse = "tocCollapse",
+
+	// 通用界面标签与无障碍文本
+	navMenuLabel = "navMenuLabel",
+	closeMenu = "closeMenu",
+	displaySettings = "displaySettings",
+	menu = "menu",
+	tabs = "tabs",
+	allRightsReserved = "allRightsReserved",
+	generateSharePoster = "generateSharePoster",
+	posterImage = "posterImage",
+	mobileBackgroundImage = "mobileBackgroundImage",
+	desktopBackgroundImage = "desktopBackgroundImage",
 }
 
 export default I18nKey;

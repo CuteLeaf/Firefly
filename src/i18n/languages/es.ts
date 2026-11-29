@@ -543,4 +543,16 @@ export const es: Translation = {
 	[Key.exitImmersiveReading]: "Salir de la lectura inmersiva",
 	[Key.tocExpand]: "Desplegar índice",
 	[Key.tocCollapse]: "Contraer índice",
+
+	// Common UI labels and accessibility text
+	[Key.navMenuLabel]: "Menú de navegación",
+	[Key.closeMenu]: "Cerrar menú",
+	[Key.displaySettings]: "Ajustes de pantalla",
+	[Key.menu]: "Menú",
+	[Key.tabs]: "Pestañas",
+	[Key.allRightsReserved]: "Todos los derechos reservados.",
+	[Key.generateSharePoster]: "Generar póster para compartir",
+	[Key.posterImage]: "Póster para compartir",
+	[Key.mobileBackgroundImage]: "Imagen de fondo móvil del blog",
+	[Key.desktopBackgroundImage]: "Imagen de fondo de escritorio del blog",
 };

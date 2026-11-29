@@ -539,4 +539,16 @@ export const ko: Translation = {
 	[Key.exitImmersiveReading]: "몰입형 읽기 종료",
 	[Key.tocExpand]: "목차 펼치기",
 	[Key.tocCollapse]: "목차 접기",
+
+	// 공통 UI 레이블 및 접근성 문구
+	[Key.navMenuLabel]: "탐색 메뉴",
+	[Key.closeMenu]: "메뉴 닫기",
+	[Key.displaySettings]: "화면 설정",
+	[Key.menu]: "메뉴",
+	[Key.tabs]: "탭",
+	[Key.allRightsReserved]: "모든 권리 보유.",
+	[Key.generateSharePoster]: "공유 포스터 만들기",
+	[Key.posterImage]: "공유 포스터",
+	[Key.mobileBackgroundImage]: "블로그 모바일 배경 이미지",
+	[Key.desktopBackgroundImage]: "블로그 데스크톱 배경 이미지",
 };
