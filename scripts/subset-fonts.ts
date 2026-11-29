@@ -18,6 +18,12 @@ const siteRoot = resolveSiteRoot();
 const DIST_DIR = siteRoot;
 const OUTPUT_DIR = `${siteRoot}/_astro/fonts`;
 
+// 静态 HTML 之外可能只在工作表中出现的文本（memos、七种语言文案等）
+const RUNTIME_TEXT_GLOBS = [
+	"src/content/**/*.{md,mdx,json}",
+	"src/i18n/languages/*.ts",
+];
+
 // ─── 字体配置解析 ────────────────────────────────────────
 
 type LocalSubsetFont = {
@@ -122,13 +128,20 @@ function extractTextFromHtml(html: string): string {
  * 扫描 dist/ 中所有 HTML 文件，提取页面中实际使用的所有字符
  */
 async function collectChars(): Promise<string> {
-	const htmlFiles = await glob(`${DIST_DIR}/**/*.html`);
 	const charSet = new Set<string>();
 
-	for (const file of htmlFiles) {
+	for (const file of await glob(`${DIST_DIR}/**/*.html`)) {
 		const html = await fs.readFile(file, "utf-8");
 		const text = extractTextFromHtml(html);
 		for (const c of text) charSet.add(c);
+	}
+
+	// 运行时注入或只在语言模块中出现的文本不会进入 dist HTML
+	for (const pattern of RUNTIME_TEXT_GLOBS) {
+		for (const file of await glob(pattern)) {
+			const text = await fs.readFile(file, "utf-8");
+			for (const c of text) charSet.add(c);
+		}
 	}
 
 	return [...charSet].join("");

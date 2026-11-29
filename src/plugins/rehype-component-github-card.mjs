@@ -1,4 +1,5 @@
 /// <reference types="mdast" />
+import { createHash } from "node:crypto";
 import { h } from "hastscript";
 import githubCardData from "../constants/github-card-data.json" with {
 	type: "json",
@@ -27,7 +28,7 @@ export function GithubCardComponent(properties, children) {
 		);
 
 	const repo = properties.repo;
-	const cardUuid = `GC${Math.random().toString(36).slice(-6)}`; // Collisions are not important
+	const cardUuid = `GC${createHash("sha256").update(repo).digest("hex").slice(0, 6)}`;
 	const data = githubCardData[repo.toLowerCase()] ?? null;
 	const hasData = data !== null;
 
