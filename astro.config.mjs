@@ -295,15 +295,15 @@ export default defineConfig({
 					? [remarkAdmonitionToBlockquoteCallout]
 					: []),
 				remarkMath,
+				remarkMermaid,
+				[remarkPlantuml, plantumlConfig],
+				remarkReadingTime,
 				remarkWikiLink,
 				remarkImageGrid,
 				remarkExcerpt,
 				remarkDirective,
 				remarkSectionize,
 				parseDirectiveNode,
-				remarkMermaid,
-				[remarkPlantuml, plantumlConfig],
-				remarkReadingTime,
 			],
 			rehypePlugins: [
 				rehypeKatex,

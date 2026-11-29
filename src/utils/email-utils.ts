@@ -13,4 +13,4 @@ export function encodeMailto(url: string): string {
 
 // 邮箱链接的点击解密脚本（内联 onclick 使用，浏览器侧 atob 解码）
 export const MAILTO_ONCLICK_SCRIPT =
-	"(function(){var e=this.getAttribute('data-encoded-email');this.href='mailto:'+atob(e);this.removeAttribute('data-encoded-email');this.removeAttribute('onclick');this.click();return false;}).call(this);";
+	"(function(){var e=this.getAttribute('data-encoded-email');var b=atob(e);var a=Uint8Array.from(b,function(c){return c.charCodeAt(0)});this.href='mailto:'+new TextDecoder().decode(a);this.removeAttribute('data-encoded-email');this.removeAttribute('onclick');this.click();return false;}).call(this);";

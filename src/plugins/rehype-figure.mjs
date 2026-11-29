@@ -12,6 +12,22 @@ export default function rehypeFigure() {
 		h("figure", [h("img", { ...imgProps }), h("figcaption", imgProps.alt)]);
 
 	return (tree) => {
+		const inlineParents = new Set([
+			"a",
+			"span",
+			"em",
+			"strong",
+			"b",
+			"i",
+			"code",
+			"small",
+			"sub",
+			"sup",
+			"del",
+			"ins",
+			"mark",
+			"label",
+		]);
 		// 行内图片也可能需要 referrerpolicy，但不转换成 figure
 		visit(tree, "element", (node) => {
 			if (node.tagName !== "img") {
@@ -38,7 +54,8 @@ export default function rehypeFigure() {
 			} else if (
 				node.tagName === "img" &&
 				parent.tagName !== "p" &&
-				parent.tagName !== "figure"
+				parent.tagName !== "figure" &&
+				!inlineParents.has(parent.tagName)
 			) {
 				imgNode = node;
 			}

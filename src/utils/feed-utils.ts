@@ -61,23 +61,14 @@ export function cdataWrapped(text: string): string {
  * 内的空白（代码缩进/空行有语义），避免被破坏。空行在 HTML 渲染中会被浏览器折叠，
  */
 function collapseFeedWhitespace(html: string): string {
-	const protectedBlocks: string[] = [];
-	const sentinel = (index: number) => `@@FIREFLY_PRE_BLOCK_9d4f2a_${index}@@`;
-	const masked = html.replace(
-		/<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>/gi,
-		(match) => {
-			protectedBlocks.push(match);
-			return sentinel(protectedBlocks.length - 1);
-		},
-	);
-	// 3+ 个连续换行（即 2+ 个空行）折叠为一个空行，保留单个空行作为段落分隔
-	const collapsed = masked.replace(/\n[ \t]*\n[ \t]*\n+/g, "\n\n");
-	return collapsed.replace(
-		/@@FIREFLY_PRE_BLOCK_9d4f2a_(\d+)@@/g,
-		(match, index) => {
-			return protectedBlocks[Number(index)] ?? match;
-		},
-	);
+	// Capture protected blocks with a split so author text can never collide
+	// with a sentinel token and get replaced by a code block.
+	return html
+		.split(/(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>)/gi)
+		.map((part, index) =>
+			index % 2 === 1 ? part : part.replace(/\n[ \t]*\n[ \t]*\n+/g, "\n\n"),
+		)
+		.join("");
 }
 
 /**
