@@ -80,7 +80,7 @@ if (!fs.existsSync(dirPath)) {
 }
 
 const content = `---
-title: ${args[0]}
+title: "${args[0].replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"
 published: ${getDate()}
 description: ''
 image: ''

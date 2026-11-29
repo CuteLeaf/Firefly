@@ -8,15 +8,61 @@ import { shouldAddNoReferrer } from "../utils/image-utils.ts";
  * @returns {Function} A transformer function for the rehype plugin
  */
 export default function rehypeFigure() {
+	const createFigure = (imgProps) =>
+		h("figure", [h("img", { ...imgProps }), h("figcaption", imgProps.alt)]);
+
 	return (tree) => {
-		visit(tree, "element", (node, index, parent) => {
-			// 只处理 img 元素
+		const inlineParents = new Set([
+			"a",
+			"span",
+			"em",
+			"strong",
+			"b",
+			"i",
+			"code",
+			"small",
+			"sub",
+			"sup",
+			"del",
+			"ins",
+			"mark",
+			"label",
+		]);
+		// 行内图片也可能需要 referrerpolicy，但不转换成 figure
+		visit(tree, "element", (node) => {
 			if (node.tagName !== "img") {
 				return;
 			}
+			const imgProps = { ...node.properties };
+			if (imgProps.src && shouldAddNoReferrer(imgProps.src)) {
+				imgProps.referrerpolicy = "no-referrer";
+			}
+			node.properties = imgProps;
+		});
 
-			// 跳过已由其它插件接管渲染的图片（例如 plantuml）
-			const classRaw = node.properties?.className;
+		// 只转换独占段落的图片，避免 <p> 被 <center>/<figure> 劈开
+		visit(tree, "element", (node, index, parent) => {
+			if (!parent || typeof index !== "number") {
+				return;
+			}
+			let imgNode;
+			if (node.tagName === "p" && node.children.length === 1) {
+				const child = node.children[0];
+				if (child?.type === "element" && child.tagName === "img") {
+					imgNode = child;
+				}
+			} else if (
+				node.tagName === "img" &&
+				parent.tagName !== "p" &&
+				parent.tagName !== "figure" &&
+				!inlineParents.has(parent.tagName)
+			) {
+				imgNode = node;
+			}
+			if (!imgNode) {
+				return;
+			}
+			const classRaw = imgNode.properties?.className;
 			const classNames = Array.isArray(classRaw)
 				? classRaw
 				: typeof classRaw === "string"
@@ -25,40 +71,11 @@ export default function rehypeFigure() {
 			if (classNames.includes("plantuml-image")) {
 				return;
 			}
-
-			const imgProps = { ...node.properties };
-
-			// 添加 referrerpolicy（如果需要）解决 403 问题
-			// 无论是否有 alt，都要检查并添加 referrerpolicy
-			if (imgProps.src && shouldAddNoReferrer(imgProps.src)) {
-				imgProps.referrerpolicy = "no-referrer";
-			}
-
-			// 获取 alt 属性
-			const alt = imgProps.alt;
-
-			// 如果没有 alt 属性或 alt 为空字符串，则只更新属性并保持原样
-			if (!alt || alt.trim() === "") {
-				node.properties = imgProps;
+			const alt = imgNode.properties?.alt;
+			if (!alt || !String(alt).trim()) {
 				return;
 			}
-
-			// 创建 figure 元素，包含处理后的 img 和居中的 figcaption
-			const figure = h("figure", [
-				// 使用原始属性的 img 节点
-				h("img", {
-					...imgProps,
-				}),
-				h("figcaption", alt),
-			]);
-
-			// 居中显示
-			const centerFigure = h("center", figure);
-
-			// 替换当前的 img 节点为 figure 节点
-			if (parent && typeof index === "number") {
-				parent.children[index] = centerFigure;
-			}
+			parent.children[index] = createFigure(imgNode.properties);
 		});
 	};
 }
