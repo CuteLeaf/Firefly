@@ -68,13 +68,15 @@ const postsCollection: ContentCollection<PostData> = defineCollection({
 		draft: z.boolean().optional().default(false),
 		description: z.string().optional().default(""),
 		image: z.string().optional().default(""),
-		// schema 处统一 trim：tag 计数、tag 页 URL、分类聚合必须使用同一个键
+		// schema 处统一 trim 并按篇去重：tag 计数、tag 页 URL、分类聚合必须使用同一个键
 		tags: z
 			.array(z.string())
 			.optional()
 			.default([])
 			.transform((tags) =>
-				tags.map((tag) => tag.trim()).filter((tag) => tag.length > 0),
+				[...new Set(tags.map((tag) => tag.trim()))].filter(
+					(tag) => tag.length > 0,
+				),
 			),
 		category: z
 			.string()
