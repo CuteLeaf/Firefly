@@ -30,7 +30,10 @@ async function fetchBilibiliByType(
 		throw new Error(`[Bilibili] 首页请求失败 (状态码: ${firstRes.status})`);
 	}
 	const firstJson = await firstRes.json();
-	if (firstJson.code !== 0 || !firstJson.data?.list?.length) return items;
+	if (firstJson.code !== 0) {
+		throw new Error(`[Bilibili] API code ${firstJson.code}`);
+	}
+	if (!firstJson.data?.list?.length) return items;
 
 	items.push(...firstJson.data.list);
 	const total = firstJson.data.total || items.length;
