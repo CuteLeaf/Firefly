@@ -1,6 +1,8 @@
 ---
 import { Icon } from "astro-icon/components";
 import { siteConfig } from "@/config";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 import type { NavBarLink } from "@/types/config";
 import { url } from "@/utils/url-utils";
 
@@ -17,10 +19,10 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
     <div class="mobile-menu-glass" aria-hidden="true"></div>
     <div class="mobile-menu-scrim" aria-hidden="true"></div>
     <!-- 抽屉：MD3 侧边导航，右侧滑入，占满整高，内部滚动 -->
-    <aside class="mobile-menu-drawer" role="dialog" aria-modal="true" aria-label="导航菜单">
+    <aside class="mobile-menu-drawer" role="dialog" aria-modal="true" aria-label={i18n(I18nKey.navMenuLabel)}>
         <header class="mobile-menu-header">
             <span class="mobile-menu-title">{navTitle}</span>
-            <button type="button" class="mobile-menu-close" aria-label="关闭菜单">
+            <button type="button" class="mobile-menu-close" aria-label={i18n(I18nKey.closeMenu)}>
                 <Icon name="material-symbols:close-rounded" class="text-[1.5rem]" />
             </button>
         </header>

@@ -543,4 +543,16 @@ export const ru: Translation = {
 	[Key.exitImmersiveReading]: "Выйти из режима чтения",
 	[Key.tocExpand]: "Развернуть оглавление",
 	[Key.tocCollapse]: "Свернуть оглавление",
+
+	// Общие подписи интерфейса и текста для доступности
+	[Key.navMenuLabel]: "Меню навигации",
+	[Key.closeMenu]: "Закрыть меню",
+	[Key.displaySettings]: "Настройки отображения",
+	[Key.menu]: "Меню",
+	[Key.tabs]: "Вкладки",
+	[Key.allRightsReserved]: "Все права защищены.",
+	[Key.generateSharePoster]: "Создать пост для публикации",
+	[Key.posterImage]: "Пост для публикации",
+	[Key.mobileBackgroundImage]: "Мобильное фоновое изображение блога",
+	[Key.desktopBackgroundImage]: "Фоновое изображение блога для компьютера",
 };

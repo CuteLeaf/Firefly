@@ -531,4 +531,16 @@ export const zh_TW: Translation = {
 	[Key.exitImmersiveReading]: "退出沉浸閱讀",
 	[Key.tocExpand]: "展開目錄",
 	[Key.tocCollapse]: "摺疊目錄",
+
+	// 通用介面標籤與無障礙文字
+	[Key.navMenuLabel]: "導覽選單",
+	[Key.closeMenu]: "關閉選單",
+	[Key.displaySettings]: "顯示設定",
+	[Key.menu]: "選單",
+	[Key.tabs]: "標籤",
+	[Key.allRightsReserved]: "版權所有。",
+	[Key.generateSharePoster]: "產生分享海報",
+	[Key.posterImage]: "分享海報",
+	[Key.mobileBackgroundImage]: "部落格行動版背景圖片",
+	[Key.desktopBackgroundImage]: "部落格桌面版背景圖片",
 };

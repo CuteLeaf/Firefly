@@ -542,4 +542,16 @@ export const en: Translation = {
 	[Key.exitImmersiveReading]: "Exit Immersive Reading",
 	[Key.tocExpand]: "Expand directory",
 	[Key.tocCollapse]: "Collapse directory",
+
+	// Common UI labels and accessibility text
+	[Key.navMenuLabel]: "Navigation menu",
+	[Key.closeMenu]: "Close menu",
+	[Key.displaySettings]: "Display settings",
+	[Key.menu]: "Menu",
+	[Key.tabs]: "Tabs",
+	[Key.allRightsReserved]: "All Rights Reserved.",
+	[Key.generateSharePoster]: "Generate share poster",
+	[Key.posterImage]: "Share poster",
+	[Key.mobileBackgroundImage]: "Mobile background image of the blog",
+	[Key.desktopBackgroundImage]: "Desktop background image of the blog",
 };

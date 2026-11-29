@@ -52,8 +52,6 @@ export default function rehypeEmailProtection(options = {}) {
 	};
 
 	return (tree) => {
-		let hasEmailLinks = false;
-
 		visit(tree, "element", (node, index, parent) => {
 			// 只处理 a 元素
 			if (node.tagName !== "a") {
@@ -65,8 +63,6 @@ export default function rehypeEmailProtection(options = {}) {
 			if (!href?.startsWith("mailto:")) {
 				return;
 			}
-
-			hasEmailLinks = true;
 
 			// 提取邮箱地址
 			const email = href.replace("mailto:", "");
@@ -103,27 +99,5 @@ export default function rehypeEmailProtection(options = {}) {
 				parent.children[index] = protectedLink;
 			}
 		});
-
-		// 如果页面中有邮箱链接，添加样式
-		if (hasEmailLinks) {
-			visit(tree, "element", (node) => {
-				if (node.tagName === "head") {
-					const style = h(
-						"style",
-						`
-            a[data-encoded-email] {
-              cursor: pointer;
-              text-decoration: underline;
-              color: inherit;
-            }
-            a[data-encoded-email]:hover {
-              text-decoration: underline;
-            }
-          `.trim(),
-					);
-					node.children.push(style);
-				}
-			});
-		}
 	};
 }

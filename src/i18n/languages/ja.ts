@@ -539,4 +539,16 @@ export const ja: Translation = {
 	[Key.exitImmersiveReading]: "没入型リーディングを終了する",
 	[Key.tocExpand]: "目錄を開く",
 	[Key.tocCollapse]: "目錄をたたむ",
+
+	// 共通の UI ラベルとアクセシビリティ文言
+	[Key.navMenuLabel]: "ナビゲーションメニュー",
+	[Key.closeMenu]: "メニューを閉じる",
+	[Key.displaySettings]: "表示設定",
+	[Key.menu]: "メニュー",
+	[Key.tabs]: "タブ",
+	[Key.allRightsReserved]: "無断転載を禁じます。",
+	[Key.generateSharePoster]: "共有ポスターを生成",
+	[Key.posterImage]: "共有ポスター",
+	[Key.mobileBackgroundImage]: "ブログのモバイル背景画像",
+	[Key.desktopBackgroundImage]: "ブログのデスクトップ背景画像",
 };
