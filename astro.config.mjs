@@ -1,4 +1,7 @@
 import { setMaxListeners } from "node:events";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import cloudflare from "@astrojs/cloudflare";
 import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
@@ -34,6 +37,7 @@ import {
 	expressiveCodeConfig,
 	fontConfig,
 	fontsList,
+	galleryConfig,
 	mermaidConfig,
 	plantumlConfig,
 	siteConfig,
@@ -67,11 +71,92 @@ const adapter = process.env.CF_WORKERS
 		})
 	: undefined;
 
+// 站点部署子路径；同时供 sitemap filter 剥前缀使用，改部署路径只需改这一处
+const BASE = "/";
+
+// sitemap filter 收到的是含 base 的绝对 URL：先剥掉前缀，否则子路径部署下
+// 下面的页面开关分支永不命中（与 url-utils.getCanonicalUrl 同一处理）。
+function stripBase(pathname) {
+	const prefix = BASE.replace(/\/+$/, "");
+	return prefix && pathname.startsWith(`${prefix}/`)
+		? pathname.slice(prefix.length)
+		: pathname;
+}
+
+// 密码保护页（加密文章与加密相册）不进 sitemap：配置期拿不到 frontmatter.password，
+// 但 EncryptedContent.astro 会渲染同时带 data-encrypted 与 data-slug 的容器，构建完成
+// 后据此从 sitemap-*.xml 移除对应条目，与页面自设的 noindex 保持一致。
+// 正文里出现的同名文本会被转义成实体，伪造不出标签，故只匹配标签内的属性。
+const ENCRYPTED_TAG =
+	/<[a-z][^>]*\bdata-encrypted=[^>]*\bdata-slug=[^>]*>|<[a-z][^>]*\bdata-slug=[^>]*\bdata-encrypted=[^>]*>/i;
+
+// loc 与产物目录统一成「已解码、无首尾斜杠」再比，否则中文 slug 与非根 site_url 漏匹配
+function toRelativePath(pathname) {
+	return decodeURIComponent(pathname).replace(/^\/+|\/+$/g, "");
+}
+
+function hideEncryptedFromSitemap() {
+	return {
+		name: "hide-encrypted-from-sitemap",
+		hooks: {
+			"astro:build:done": async ({ dir }) => {
+				const outDir = fileURLToPath(dir);
+				// 空相册走空状态分支、不渲染加密容器，故按 galleryConfig 补齐（页面路径同源）
+				const protectedPaths = new Set(
+					galleryConfig.albums
+						.filter((album) => album.password)
+						.map((album) => toRelativePath(`/gallery/${album.id}`)),
+				);
+				const walk = (current) => {
+					for (const entry of readdirSync(current, { withFileTypes: true })) {
+						const child = join(current, entry.name);
+						if (entry.isDirectory()) {
+							walk(child);
+						} else if (entry.name.endsWith(".html")) {
+							if (!ENCRYPTED_TAG.test(readFileSync(child, "utf-8"))) continue;
+							const dirs = relative(outDir, child).split(sep).slice(0, -1);
+							const page =
+								entry.name === "index.html"
+									? dirs.join("/")
+									: [...dirs, entry.name.replace(/\.html$/, "")].join("/");
+							if (page) protectedPaths.add(toRelativePath(page));
+						}
+					}
+				};
+				walk(outDir);
+				if (protectedPaths.size === 0) return;
+				// site_url 自带的子路径与部署 BASE 都不属于受保护页路径，比对前先剥掉
+				const prefixes = [
+					toRelativePath(new URL(siteConfig.site_url).pathname),
+					toRelativePath(BASE),
+				].filter(Boolean);
+				for (const file of readdirSync(outDir)) {
+					if (!/^sitemap-.*\.xml$/.test(file)) continue;
+					const xmlPath = join(outDir, file);
+					const xml = readFileSync(xmlPath, "utf-8");
+					const next = xml.replace(/<url>[\s\S]*?<\/url>/g, (block) => {
+						const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1];
+						if (!loc) return block;
+						let path = toRelativePath(new URL(loc).pathname);
+						for (const prefix of prefixes) {
+							if (path.startsWith(`${prefix}/`))
+								path = path.slice(prefix.length + 1);
+						}
+						// 精确匹配：后缀匹配会连删 slug 相同的公开页
+						return protectedPaths.has(path) ? "" : block;
+					});
+					if (next !== xml) writeFileSync(xmlPath, next);
+				}
+			},
+		},
+	};
+}
+
 // https://astro.build/config
 export default defineConfig({
 	site: siteConfig.site_url,
 
-	base: "/",
+	base: BASE,
 	trailingSlash: "always",
 
 	// 字体配置 - 只加载实际使用的字体，跳过未引用的以加快构建
@@ -240,7 +325,7 @@ export default defineConfig({
 			filter: (page) => {
 				// 根据页面开关配置过滤sitemap
 				const url = new URL(page);
-				const pathname = url.pathname;
+				const pathname = stripBase(url.pathname);
 				if (pathname === "/dynamic/" && !siteConfig.pages.dynamic) {
 					return false;
 				}
@@ -283,6 +368,7 @@ export default defineConfig({
 				return true;
 			},
 		}),
+		hideEncryptedFromSitemap(),
 		mdx(),
 	],
 	markdown: {

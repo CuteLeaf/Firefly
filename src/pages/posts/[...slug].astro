@@ -69,9 +69,15 @@ const { Content, headings } = await render(entry);
 
 const { remarkPluginFrontmatter } = await render(entry);
 
+// 受保护文章的摘要属于加密正文的一部分，故 head/JSON-LD/横幅/分享图统一换成提示语，
+// 与 sitemap、feed、OG 图的屏蔽保持一致。
+const publicDescription = entry.data.password
+	? i18n(I18nKey.passwordProtectedDesc)
+	: entry.data.description || entry.data.title;
+
 const bannerPostMeta = {
 	title: entry.data.title,
-	description: entry.data.description,
+	description: publicDescription,
 	published: entry.data.published,
 	updated: entry.data.updated,
 	words: remarkPluginFrontmatter.words,
@@ -161,7 +167,7 @@ const jsonLd = {
 		{
 			"@type": "BlogPosting",
 			headline: entry.data.title,
-			description: entry.data.description || entry.data.title,
+			description: publicDescription,
 			keywords: entry.data.tags.length ? entry.data.tags.join(", ") : undefined,
 			author: { "@id": authorPerson["@id"] },
 			publisher: { "@id": publisher["@id"] },
@@ -202,7 +208,7 @@ const seriesData = await getSeriesPosts(entry);
 
 <MainGridLayout
   title={entry.data.title}
-  description={entry.data.description || entry.data.title}
+  description={publicDescription}
   lang={entry.data.lang}
   setOGTypeArticle={true}
   postSlug={entry.id}
@@ -473,7 +479,7 @@ const seriesData = await getSeriesPosts(entry);
                             client:load
                             title={entry.data.title}
                             author={entry.data.author || profileConfig.name}
-                            description={entry.data.description || entry.data.title}
+                            description={publicDescription}
                             pubDate={formatDateToYYYYMMDD(entry.data.published)}
                             coverImage={posterCoverUrl}
                             coverImageSelector={posterCoverSelector}
@@ -563,7 +569,7 @@ const seriesData = await getSeriesPosts(entry);
                             client:load
                             title={entry.data.title}
                             author={entry.data.author || profileConfig.name}
-                            description={entry.data.description || entry.data.title}
+                            description={publicDescription}
                             pubDate={formatDateToYYYYMMDD(entry.data.published)}
                             coverImage={posterCoverUrl}
                             coverImageSelector={posterCoverSelector}

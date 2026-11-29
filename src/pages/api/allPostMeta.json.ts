@@ -8,7 +8,8 @@ export async function GET(): Promise<Response> {
 		.map((post) => ({
 			id: post.id,
 			title: post.data.title,
-			description: post.data.description,
+			// 加密文章只暴露标题：日历只用日期，推荐位客户端也已按 password 过滤
+			description: post.data.password ? "" : post.data.description,
 			published: post.data.published.getTime(),
 			publishedDate: formatDateToYYYYMMDD(post.data.published),
 			category: post.data.category || "",

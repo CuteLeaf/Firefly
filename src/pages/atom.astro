@@ -68,7 +68,7 @@ const recentPosts = posts.slice(0, 6);
                                 {post.data.title}
                             </a>
                         </h3>
-                        {post.data.description && (
+                        {!post.data.password && post.data.description && (
                             <p class="text-75 mb-3 line-clamp-2">
                                 {post.data.description}
                             </p>
