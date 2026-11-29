@@ -39,7 +39,11 @@ const coverLqipProps = cover
 	: { style: "" };
 ---
 
-<MainGridLayout title={albumMeta.name} description={albumMeta.description || ""}>
+<MainGridLayout
+  title={albumMeta.name}
+  description={albumMeta.password ? i18n(I18nKey.passwordProtectedDesc) : albumMeta.description || ""}
+  encrypted={!!albumMeta.password}
+>
   <!-- 相册封面横幅 -->
   <div class="w-full rounded-(--radius-large) overflow-hidden relative">
     {cover ? (
@@ -66,7 +70,7 @@ const coverLqipProps = cover
           <div class="text-2xl sm:text-3xl font-bold text-white mb-2 drop-shadow-lg">
             {albumMeta.name}
           </div>
-          {albumMeta.description && (
+          {!albumMeta.password && albumMeta.description && (
             <p class="text-sm text-white/80 leading-relaxed mb-2 max-w-2xl line-clamp-2">
               {albumMeta.description}
             </p>
@@ -112,7 +116,7 @@ const coverLqipProps = cover
         <div class="text-2xl sm:text-3xl font-bold text-neutral-900 dark:text-neutral-100">
           {albumMeta.name}
         </div>
-        {albumMeta.description && (
+        {!albumMeta.password && albumMeta.description && (
           <p class="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed mt-2 mb-2 max-w-2xl">
             {albumMeta.description}
           </p>

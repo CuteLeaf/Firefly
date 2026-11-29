@@ -135,7 +135,7 @@ const coverClass = gridCoverFullWidth
       )}
     </div>
 
-    {description && (
+    {!encrypted && description && (
       <p class="album-card-desc description text-sm text-neutral-600 dark:text-neutral-400 line-clamp-2 leading-relaxed mt-2" title={description}>
         {description}
       </p>

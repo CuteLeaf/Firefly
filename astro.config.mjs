@@ -37,6 +37,7 @@ import {
 	expressiveCodeConfig,
 	fontConfig,
 	fontsList,
+	galleryConfig,
 	mermaidConfig,
 	plantumlConfig,
 	siteConfig,
@@ -83,35 +84,52 @@ function stripBase(pathname) {
 }
 
 // 密码保护页（加密文章与加密相册）不进 sitemap：配置期拿不到 frontmatter.password，
-// 但 EncryptedContent.astro 会在 SSR 产物里渲染 data-encrypted 容器，故构建完成后据此
-// 从 sitemap-*.xml 移除对应条目，与页面自设的 noindex 保持一致。
+// 但 EncryptedContent.astro 会渲染同时带 data-encrypted 与 data-slug 的容器，构建完成
+// 后据此从 sitemap-*.xml 移除对应条目，与页面自设的 noindex 保持一致。
+// 正文里出现的同名文本会被转义成实体，伪造不出标签，故只匹配标签内的属性。
+const ENCRYPTED_TAG =
+	/<[a-z][^>]*\bdata-encrypted=[^>]*\bdata-slug=[^>]*>|<[a-z][^>]*\bdata-slug=[^>]*\bdata-encrypted=[^>]*>/i;
+
+// loc 与产物目录统一成「已解码、无首尾斜杠」再比，否则中文 slug 与非根 site_url 漏匹配
+function toRelativePath(pathname) {
+	return decodeURIComponent(pathname).replace(/^\/+|\/+$/g, "");
+}
+
 function hideEncryptedFromSitemap() {
 	return {
 		name: "hide-encrypted-from-sitemap",
 		hooks: {
 			"astro:build:done": async ({ dir }) => {
 				const outDir = fileURLToPath(dir);
-				const protectedPaths = [];
+				// 空相册走空状态分支、不渲染加密容器，故按 galleryConfig 补齐（页面路径同源）
+				const protectedPaths = new Set(
+					galleryConfig.albums
+						.filter((album) => album.password)
+						.map((album) => toRelativePath(`/gallery/${album.id}`)),
+				);
 				const walk = (current) => {
 					for (const entry of readdirSync(current, { withFileTypes: true })) {
 						const child = join(current, entry.name);
 						if (entry.isDirectory()) {
 							walk(child);
-						} else if (
-							entry.name.endsWith(".html") &&
-							readFileSync(child, "utf-8").includes("data-encrypted=")
-						) {
+						} else if (entry.name.endsWith(".html")) {
+							if (!ENCRYPTED_TAG.test(readFileSync(child, "utf-8"))) continue;
 							const dirs = relative(outDir, child).split(sep).slice(0, -1);
 							const page =
 								entry.name === "index.html"
 									? dirs.join("/")
 									: [...dirs, entry.name.replace(/\.html$/, "")].join("/");
-							if (page) protectedPaths.push(`/${page}`);
+							if (page) protectedPaths.add(toRelativePath(page));
 						}
 					}
 				};
 				walk(outDir);
-				if (protectedPaths.length === 0) return;
+				if (protectedPaths.size === 0) return;
+				// site_url 自带的子路径与部署 BASE 都不属于受保护页路径，比对前先剥掉
+				const prefixes = [
+					toRelativePath(new URL(siteConfig.site_url).pathname),
+					toRelativePath(BASE),
+				].filter(Boolean);
 				for (const file of readdirSync(outDir)) {
 					if (!/^sitemap-.*\.xml$/.test(file)) continue;
 					const xmlPath = join(outDir, file);
@@ -119,11 +137,13 @@ function hideEncryptedFromSitemap() {
 					const next = xml.replace(/<url>[\s\S]*?<\/url>/g, (block) => {
 						const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1];
 						if (!loc) return block;
-						const path = new URL(loc).pathname.replace(/\/+$/, "");
-						// 后缀匹配：site_url 自带的子路径前缀不在 BASE 里
-						return protectedPaths.some((p) => path === p || path.endsWith(p))
-							? ""
-							: block;
+						let path = toRelativePath(new URL(loc).pathname);
+						for (const prefix of prefixes) {
+							if (path.startsWith(`${prefix}/`))
+								path = path.slice(prefix.length + 1);
+						}
+						// 精确匹配：后缀匹配会连删 slug 相同的公开页
+						return protectedPaths.has(path) ? "" : block;
 					});
 					if (next !== xml) writeFileSync(xmlPath, next);
 				}
