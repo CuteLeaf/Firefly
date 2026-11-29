@@ -5,5 +5,15 @@ allowBuilds:
   workerd: true
 minimumReleaseAgeExclude:
   - rehype-code-group@2.0.1
+  # 0.11.0 平台二进制在 npmmirror 等镜像尚未同步，豁免可避免新克隆安装被供应链检查阻断；升版后请删除对应条目
+  - '@mermanjs/node@0.11.0'
+  - '@mermanjs/web@0.11.0'
+  - '@mermanjs/node-darwin-arm64@0.11.0'
+  - '@mermanjs/node-darwin-x64@0.11.0'
+  - '@mermanjs/node-linux-arm64-gnu@0.11.0'
+  - '@mermanjs/node-linux-arm64-musl@0.11.0'
+  - '@mermanjs/node-linux-x64-gnu@0.11.0'
+  - '@mermanjs/node-linux-x64-musl@0.11.0'
+  - '@mermanjs/node-win32-x64-msvc@0.11.0'
 overrides:
   katex: "^0.19.1"
