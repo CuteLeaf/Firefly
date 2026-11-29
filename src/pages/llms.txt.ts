@@ -97,7 +97,10 @@ export const GET: APIRoute = async ({ site }) => {
 		(pageEntry) => !pageEntry.pageKey || siteConfig.pages[pageEntry.pageKey],
 	);
 	const posts = await getSortedPosts();
-	const recentPosts = posts.slice(0, RECENT_POSTS_COUNT);
+	// 加密文章不进 llms.txt：AI 抓取器不该拿到受保护内容的入口与摘要
+	const recentPosts = posts
+		.filter((post) => !post.data.password)
+		.slice(0, RECENT_POSTS_COUNT);
 
 	const lines: string[] = [
 		`# ${siteConfig.title}`,
@@ -115,7 +118,7 @@ export const GET: APIRoute = async ({ site }) => {
 	}
 	lines.push("", "## Recent Posts");
 	for (const post of recentPosts) {
-		const link = abs(url(`/posts/${post.id}/`));
+		const link = abs(`/posts/${post.id}/`);
 		const desc = post.data.description || "";
 		lines.push(
 			desc

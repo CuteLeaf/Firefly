@@ -1,4 +1,7 @@
 import { setMaxListeners } from "node:events";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import cloudflare from "@astrojs/cloudflare";
 import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
@@ -67,11 +70,73 @@ const adapter = process.env.CF_WORKERS
 		})
 	: undefined;
 
+// 站点部署子路径；同时供 sitemap filter 剥前缀使用，改部署路径只需改这一处
+const BASE = "/";
+
+// sitemap filter 收到的是含 base 的绝对 URL：先剥掉前缀，否则子路径部署下
+// 下面的页面开关分支永不命中（与 url-utils.getCanonicalUrl 同一处理）。
+function stripBase(pathname) {
+	const prefix = BASE.replace(/\/+$/, "");
+	return prefix && pathname.startsWith(`${prefix}/`)
+		? pathname.slice(prefix.length)
+		: pathname;
+}
+
+// 密码保护页（加密文章与加密相册）不进 sitemap：配置期拿不到 frontmatter.password，
+// 但 EncryptedContent.astro 会在 SSR 产物里渲染 data-encrypted 容器，故构建完成后据此
+// 从 sitemap-*.xml 移除对应条目，与页面自设的 noindex 保持一致。
+function hideEncryptedFromSitemap() {
+	return {
+		name: "hide-encrypted-from-sitemap",
+		hooks: {
+			"astro:build:done": async ({ dir }) => {
+				const outDir = fileURLToPath(dir);
+				const protectedPaths = [];
+				const walk = (current) => {
+					for (const entry of readdirSync(current, { withFileTypes: true })) {
+						const child = join(current, entry.name);
+						if (entry.isDirectory()) {
+							walk(child);
+						} else if (
+							entry.name.endsWith(".html") &&
+							readFileSync(child, "utf-8").includes("data-encrypted=")
+						) {
+							const dirs = relative(outDir, child).split(sep).slice(0, -1);
+							const page =
+								entry.name === "index.html"
+									? dirs.join("/")
+									: [...dirs, entry.name.replace(/\.html$/, "")].join("/");
+							if (page) protectedPaths.push(`/${page}`);
+						}
+					}
+				};
+				walk(outDir);
+				if (protectedPaths.length === 0) return;
+				for (const file of readdirSync(outDir)) {
+					if (!/^sitemap-.*\.xml$/.test(file)) continue;
+					const xmlPath = join(outDir, file);
+					const xml = readFileSync(xmlPath, "utf-8");
+					const next = xml.replace(/<url>[\s\S]*?<\/url>/g, (block) => {
+						const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1];
+						if (!loc) return block;
+						const path = new URL(loc).pathname.replace(/\/+$/, "");
+						// 后缀匹配：site_url 自带的子路径前缀不在 BASE 里
+						return protectedPaths.some((p) => path === p || path.endsWith(p))
+							? ""
+							: block;
+					});
+					if (next !== xml) writeFileSync(xmlPath, next);
+				}
+			},
+		},
+	};
+}
+
 // https://astro.build/config
 export default defineConfig({
 	site: siteConfig.site_url,
 
-	base: "/",
+	base: BASE,
 	trailingSlash: "always",
 
 	// 字体配置 - 只加载实际使用的字体，跳过未引用的以加快构建
@@ -240,7 +305,7 @@ export default defineConfig({
 			filter: (page) => {
 				// 根据页面开关配置过滤sitemap
 				const url = new URL(page);
-				const pathname = url.pathname;
+				const pathname = stripBase(url.pathname);
 				if (pathname === "/dynamic/" && !siteConfig.pages.dynamic) {
 					return false;
 				}
@@ -283,6 +348,7 @@ export default defineConfig({
 				return true;
 			},
 		}),
+		hideEncryptedFromSitemap(),
 		mdx(),
 	],
 	markdown: {

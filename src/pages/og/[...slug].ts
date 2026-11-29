@@ -16,7 +16,10 @@ export const getStaticPaths: GetStaticPaths = async () => {
 	}
 
 	const allPosts = await getCollection("posts");
-	const publishedPosts = allPosts.filter((post) => !post.data.draft);
+	// 加密文章不生成 OG 图：图里烘焙了标题与描述，等于绕过密码
+	const publishedPosts = allPosts.filter(
+		(post) => !post.data.draft && !post.data.password,
+	);
 
 	return publishedPosts.map((post) => {
 		// 将 id 转换为 slug（移除扩展名）以匹配路由参数

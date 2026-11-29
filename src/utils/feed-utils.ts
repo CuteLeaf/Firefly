@@ -115,6 +115,8 @@ export async function renderFeedEntries(
 		if (post.data.password) {
 			entries.push({
 				...base,
+				// 正文已是占位文案，摘要同样不外泄，RSS 只保留标题与日期
+				description: "",
 				content: includeContent ? i18n(I18nKey.passwordProtectedRss) : "",
 				isPasswordProtected: true,
 			});
