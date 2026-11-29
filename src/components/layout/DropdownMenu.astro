@@ -78,12 +78,12 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 	}
 
 	.dropdown-menu {
-		@apply absolute top-full left-0 pt-2 pointer-events-none z-50;
+		@apply absolute top-full left-0 pt-2 pointer-events-none z-50 invisible;
 	}
 
 	.dropdown-container:hover .dropdown-menu,
-	.dropdown-container:focus-within .dropdown-menu {
-		@apply pointer-events-auto;
+	.dropdown-container:has([aria-expanded="true"]) .dropdown-menu {
+		@apply pointer-events-auto visible;
 	}
 
 	.dropdown-container:hover .dropdown-arrow,
@@ -143,6 +143,14 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 						trigger.focus();
 					}
 				});
+			});
+
+			// 焦点移出下拉菜单时同步关闭状态
+			dropdown.addEventListener('focusout', function(e: Event) {
+				const next = (e as FocusEvent).relatedTarget as Node | null;
+				if (!next || !dropdown.contains(next)) {
+					closeDropdown(dropdown, trigger, menu);
+				}
 			});
 		});
 		

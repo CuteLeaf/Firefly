@@ -468,12 +468,12 @@ html {
     }
 
     .dropdown-menu {
-        @apply absolute top-full left-0 pt-2 pointer-events-none z-50;
+        @apply absolute top-full left-0 pt-2 pointer-events-none z-50 invisible;
     }
 
     .dropdown-container:hover .dropdown-menu,
-    .dropdown-container:focus-within .dropdown-menu {
-        @apply pointer-events-auto;
+    .dropdown-container:has([aria-expanded="true"]) .dropdown-menu {
+        @apply pointer-events-auto visible;
     }
 
     .dropdown-container:hover .dropdown-arrow,
@@ -487,7 +487,8 @@ html {
     }
 
     .dropdown-container:hover .dropdown-content,
-    .dropdown-container:focus-within .dropdown-content {
+    .dropdown-container:focus-within .dropdown-content,
+    .dropdown-container:has([aria-expanded="true"]) .dropdown-content {
         @apply opacity-100 translate-y-0;
     }
 
@@ -524,7 +525,7 @@ html {
     }
 
     /* 无障碍支持 */
-    .dropdown-container:focus-within .dropdown-menu {
+    .dropdown-container:has([aria-expanded="true"]) .dropdown-menu {
         @apply pointer-events-auto;
     }
 
