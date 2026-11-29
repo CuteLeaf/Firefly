@@ -17,23 +17,23 @@ const description = "";
 
 {import.meta.env.PROD && (
 <script is:inline define:vars={{ scriptUrl: url('/pagefind/pagefind.js') }}>
-    if (!window.pagefind) {
+    if (window.__loadPagefind) {
+        // Navbar already owns a de-duplicated loader; do not start a competing import.
+        window.__loadPagefind();
+    } else {
         async function loadPagefind() {
             const url = scriptUrl.replace(/\/$/, "")
             try {
                 const response = await fetch(url, { method: 'HEAD' });
                 if (response.status !== 200) {
-                    // 事件须派发到 document：消费者（AdvancedSearch/Search）只监听 document
                     throw new Error(`Pagefind index not available: ${response.status}`);
                 }
                 const pagefind = await import(scriptUrl);
-                await pagefind.options({
-                    "excerptLength": 20
-                });
+                await pagefind.options({ "excerptLength": 20 });
                 window.pagefind = pagefind;
                 document.dispatchEvent(new CustomEvent('pagefindready'));
             } catch (error) {
-                console.warn("Pagefind script not found or failed to load.");
+                console.warn("Pagefind script not found or failed to load.", error);
                 document.dispatchEvent(new CustomEvent('pagefindloaderror'));
             }
         }

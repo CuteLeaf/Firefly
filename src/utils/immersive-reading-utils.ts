@@ -212,6 +212,7 @@ export function initImmersiveReading(): void {
 	if (cfg.enable !== false && cfg.defaultOn && isPostPage()) {
 		enterImmersiveReading();
 	}
+	updateImmersiveReadingVisibility();
 
 	// 防止 Swup 切页重跑脚本时重复注册监听器
 	if (!window.__immersiveReadingInit) {
