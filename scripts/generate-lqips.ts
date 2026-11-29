@@ -75,6 +75,16 @@ async function main() {
 		return;
 	}
 
+	const snapshot = async (file: string): Promise<string> => {
+		try {
+			const stat = await fs.stat(file);
+			return `${stat.size}:${stat.mtimeMs}`;
+		} catch {
+			return "missing";
+		}
+	};
+	const inputsBefore = await Promise.all(files.map(snapshot));
+
 	// 每次全量重算：仅 2×2 缩放，代价很小；避免原位换图后沿用旧占位色。
 	// 以旧表为底，单张图片失败时保留旧值；只删除已不存在的图片键。
 	let existing: LqipMap = {};
@@ -99,6 +109,14 @@ async function main() {
 	}
 	for (const key of Object.keys(lqips)) {
 		if (!seen.has(key)) delete lqips[key];
+	}
+
+	const inputsAfter = await Promise.all(files.map(snapshot));
+	if (inputsAfter.some((value, index) => value !== inputsBefore[index])) {
+		console.error(
+			"Images changed during LQIP generation; skipping write so the next run can recompute.",
+		);
+		return;
 	}
 
 	const dir = path.dirname(OUTPUT_FILE);
