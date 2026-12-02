@@ -29,10 +29,15 @@ const tags = item ? (item.tags ?? []).slice(0, 3) : [""];
 
   {/* 头像 */}
   <div class="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-black/5 dark:border-white/5 group-hover:scale-105 transition-transform duration-300">
+    {/* 远程头像源未经站点授权时，仍保留卡片并显示占位图。 */}
+    <span data-friend-avatar-fallback hidden={Boolean(item?.imgurl)} aria-hidden="true" class="absolute inset-0 grid place-items-center text-neutral-400">
+      <Icon name="material-symbols:person" class="text-3xl" />
+    </span>
     <img
       data-friend-avatar
-      src={item?.imgurl}
+      src={item?.imgurl || undefined}
       alt={item?.title ?? ""}
+      hidden={!item?.imgurl}
       class="w-full h-full object-cover"
     />
   </div>

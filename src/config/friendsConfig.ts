@@ -25,9 +25,11 @@ export const friendsPageConfig: FriendsPageConfig = {
 		enable: false,
 		// 填写返回 FFLink 数组的完整接口地址
 		url: "",
-		// 开启后进入页面时可刷新构建快照，缓存有效期以秒为单位
+		// 浏览器刷新仅支持不含凭据、查询参数或片段的公开接口
 		dynamic: false,
-		cacheTTL: 300,
+		cacheTTL: 300, // 浏览器缓存有效期，单位为秒
+		// 仅添加可信的公网图片源（例如 https://images.example.com），空列表使用占位图
+		avatarOrigins: [],
 	},
 };
 

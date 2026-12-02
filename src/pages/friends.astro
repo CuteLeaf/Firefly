@@ -54,6 +54,7 @@ const description =
       data-cache-ttl={refresh?.cacheTTL}
       data-snapshot-at={refresh ? fetchedAt : undefined}
       data-randomize-sort={refresh?.randomizeSort || undefined}
+      data-avatar-origins={refresh?.avatarOrigins.length ? JSON.stringify(refresh.avatarOrigins) : undefined}
     >
       <!-- 页面标题和描述 -->
       <div class="mb-4">

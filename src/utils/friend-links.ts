@@ -1,11 +1,21 @@
 import { friendsPageConfig, getEnabledFriends } from "@/config";
 import type { FriendLink } from "@/types/friendsConfig";
-import { fetchFFLinks, isHttpUrl, toFriendLinks } from "./fflink";
+import {
+	fetchFFLinks,
+	isHttpUrl,
+	normalizeAvatarOrigins,
+	toFriendLinks,
+} from "./fflink";
 
 type FriendsSnapshot = {
 	items: FriendLink[];
 	fetchedAt?: number;
-	refresh?: { url: string; cacheTTL: number; randomizeSort: boolean };
+	refresh?: {
+		url: string;
+		cacheTTL: number;
+		randomizeSort: boolean;
+		avatarOrigins: string[];
+	};
 };
 
 function getRemoteFriendsUrl(): string {
@@ -22,11 +32,17 @@ export async function resolveFriendsSnapshot(): Promise<FriendsSnapshot> {
 	const url = getRemoteFriendsUrl();
 	if (!url) return { items: getEnabledFriends() };
 
+	const avatarOrigins = normalizeAvatarOrigins(remote?.avatarOrigins ?? []);
 	let refresh: FriendsSnapshot["refresh"];
 	if (remote?.enable && remote.dynamic && isHttpUrl(url)) {
 		const endpoint = new URL(url);
-		// 仅向浏览器传递可匿名访问的公开地址。
-		if (!endpoint.username && !endpoint.password) {
+		// 查询串或片段可能包含凭据。保留完整构建请求，不将其写入 HTML。
+		if (
+			!endpoint.username &&
+			!endpoint.password &&
+			!endpoint.search &&
+			!endpoint.hash
+		) {
 			const ttl = remote.cacheTTL;
 			refresh = {
 				url: endpoint.href,
@@ -35,6 +51,7 @@ export async function resolveFriendsSnapshot(): Promise<FriendsSnapshot> {
 						? ttl
 						: 300,
 				randomizeSort: friendsPageConfig.randomizeSort === true,
+				avatarOrigins,
 			};
 		}
 	}
@@ -42,7 +59,7 @@ export async function resolveFriendsSnapshot(): Promise<FriendsSnapshot> {
 	try {
 		const links = await fetchFFLinks(url);
 		return {
-			items: getEnabledFriends(toFriendLinks(links)),
+			items: getEnabledFriends(toFriendLinks(links, avatarOrigins)),
 			fetchedAt: Date.now(),
 			refresh,
 		};

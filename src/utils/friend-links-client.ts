@@ -3,13 +3,19 @@ import {
 	FFLinkHttpError,
 	fetchFFLinks,
 	isFFLinkArray,
+	maxFFLinkBodyBytes,
 	toFriendLinks,
 } from "./fflink";
 
-type CachedLinks = { version: 1; fetchedAt: number; links: FFLink[] };
+type CachedLinks = {
+	version: 2;
+	startedAt: number;
+	fetchedAt: number;
+	links: FFLink[];
+};
 type Subscriber = (links: FFLink[]) => void;
 
-const cachePrefix = "firefly:fflink:v1:";
+const cachePrefix = "firefly:fflink:v2:";
 const memoryCache = new Map<string, CachedLinks>();
 const memoryRetry = new Map<string, number>();
 const pending = new Map<string, Set<Subscriber>>();
@@ -33,20 +39,27 @@ function writeStorage(key: string, value: string): void {
 function readCache(url: string): CachedLinks | undefined {
 	const memory = memoryCache.get(url);
 	const stored = readStorage(`${cachePrefix}${url}`);
-	if (!stored) return memory;
+	if (!stored || stored.length > maxFFLinkBodyBytes * 2) return memory;
 
 	try {
 		const entry: Partial<CachedLinks> | null = JSON.parse(stored);
 		if (
-			entry?.version === 1 &&
+			entry?.version === 2 &&
+			typeof entry.startedAt === "number" &&
+			Number.isFinite(entry.startedAt) &&
+			entry.startedAt > (memory?.startedAt ?? 0) &&
 			typeof entry.fetchedAt === "number" &&
 			Number.isFinite(entry.fetchedAt) &&
 			entry.fetchedAt > 0 &&
 			entry.fetchedAt <= Date.now() &&
-			entry.fetchedAt > (memory?.fetchedAt ?? 0) &&
 			isFFLinkArray(entry.links)
 		) {
-			return { version: 1, fetchedAt: entry.fetchedAt, links: entry.links };
+			return {
+				version: 2,
+				startedAt: entry.startedAt,
+				fetchedAt: entry.fetchedAt,
+				links: entry.links,
+			};
 		}
 	} catch {
 		// 损坏的缓存不影响快照和请求。
@@ -81,15 +94,34 @@ async function refreshLinks(
 	url: string,
 	subscribers: Set<Subscriber>,
 ): Promise<void> {
+	const startedAt = performance.timeOrigin + performance.now();
 	try {
 		const links = await fetchFFLinks(url);
-		const entry: CachedLinks = { version: 1, fetchedAt: Date.now(), links };
-		memoryCache.set(url, entry);
-		writeStorage(`${cachePrefix}${url}`, JSON.stringify(entry));
-		for (const subscriber of subscribers) subscriber(links);
+		const entry: CachedLinks = {
+			version: 2,
+			startedAt,
+			fetchedAt: Date.now(),
+			links,
+		};
+		const key = `${cachePrefix}${url}`;
+		const saveLatest = (): CachedLinks => {
+			const cached = readCache(url);
+			// 按发出请求的时间比较，避免慢响应覆盖其他标签页的较新结果。
+			if (cached && cached.startedAt >= startedAt) return cached;
+			writeStorage(key, JSON.stringify(entry));
+			return entry;
+		};
+		// 在支持 Web Locks 的浏览器中，跨标签页的比较和写入串行执行。
+		const latest = navigator.locks
+			? await navigator.locks.request(key, saveLatest).catch(saveLatest)
+			: saveLatest();
+		memoryCache.set(url, latest);
+		for (const subscriber of subscribers) subscriber(latest.links);
 	} catch (error) {
 		if (error instanceof FFLinkHttpError && error.status === 429) {
 			rememberRetryAfter(url, error.retryAfter);
+		} else {
+			console.warn("[Remote Friends] Failed to refresh remote links:", error);
 		}
 		// 出错时让正在显示的快照或缓存继续可用。
 	} finally {
@@ -214,6 +246,9 @@ function renderCard(
 ): HTMLAnchorElement {
 	const card = template.cloneNode(true) as HTMLAnchorElement;
 	const avatar = card.querySelector<HTMLImageElement>("[data-friend-avatar]");
+	const avatarFallback = card.querySelector<HTMLElement>(
+		"[data-friend-avatar-fallback]",
+	);
 	const title = card.querySelector("[data-friend-title]");
 	const desc = card.querySelector<HTMLElement>("[data-friend-desc]");
 	const badges = card.querySelector("[data-friend-badges]");
@@ -223,9 +258,11 @@ function renderCard(
 	card.href = item.siteurl;
 	card.dataset.tags = JSON.stringify(tags);
 	if (avatar) {
-		avatar.src = item.imgurl;
+		if (item.imgurl) avatar.src = item.imgurl;
+		avatar.hidden = !item.imgurl;
 		avatar.alt = item.title;
 	}
+	if (avatarFallback) avatarFallback.hidden = Boolean(item.imgurl);
 	if (title) title.textContent = item.title;
 	if (desc) {
 		desc.textContent = item.desc;
@@ -253,7 +290,7 @@ function sameCards(
 		(card) =>
 			JSON.stringify([
 				card.getAttribute("href"),
-				card.querySelector("img")?.getAttribute("src"),
+				card.querySelector("[data-friend-avatar]")?.getAttribute("src") ?? "",
 				card.querySelector("[data-friend-title]")?.textContent,
 				card.querySelector("[data-friend-desc]")?.getAttribute("title"),
 				readCardTags(card),
@@ -324,7 +361,10 @@ class RemoteFriends extends HTMLElement {
 			return;
 
 		const randomize = this.hasAttribute("data-randomize-sort");
-		const items = toFriendLinks(links);
+		const avatarOrigins: string[] = JSON.parse(
+			this.dataset.avatarOrigins ?? "[]",
+		);
+		const items = toFriendLinks(links, avatarOrigins);
 		if (sameCards(grid, items, randomize)) return;
 		if (randomize) items.sort(() => Math.random() - 0.5);
 

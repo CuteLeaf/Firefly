@@ -17,6 +17,7 @@ export type RemoteFriendsConfig = {
 	url: string; // 返回 FFLink 数组的完整接口地址
 	dynamic?: boolean; // 是否在浏览器中按需更新，默认 false
 	cacheTTL?: number; // 浏览器缓存有效期（秒），默认 300
+	avatarOrigins?: string[]; // 信任的公网 HTTPS 头像源，默认使用占位图
 };
 
 export type FriendsPageConfig = {
