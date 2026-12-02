@@ -18,6 +18,17 @@ export const friendsPageConfig: FriendsPageConfig = {
 
 	// 是否开启随机排序配置，如果开启，就会忽略权重，构建时进行一次随机排序
 	randomizeSort: false,
+
+	// 远程 FFLink 接口，获取失败时使用下方的静态友链，默认关闭。
+	// 本地开发可在 .env 中设置 REMOTE_FRIEND_LINKS_URL 直接联调
+	remote: {
+		enable: false,
+		// 填写返回 FFLink 数组的完整接口地址
+		url: "",
+		// 开启后进入页面时可刷新构建快照，缓存有效期以秒为单位
+		dynamic: false,
+		cacheTTL: 300,
+	},
 };
 
 // 友链配置
@@ -52,9 +63,11 @@ export const friendsConfig: FriendLink[] = [
 	},
 ];
 
-// 获取启用的友链并进行排序
-export const getEnabledFriends = (): FriendLink[] => {
-	const friends = friendsConfig.filter((friend) => friend.enabled);
+// 获取指定来源中启用的友链并进行排序，默认使用静态配置
+export const getEnabledFriends = (
+	source: FriendLink[] = friendsConfig,
+): FriendLink[] => {
+	const friends = source.filter((friend) => friend.enabled);
 
 	if (friendsPageConfig.randomizeSort) {
 		return friends.sort(() => Math.random() - 0.5);
