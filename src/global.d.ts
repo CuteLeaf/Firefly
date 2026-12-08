@@ -63,6 +63,8 @@ declare global {
 			playPrev: () => void;
 			cyclePlayMode: () => void;
 			setVolume: (val: number) => void;
+			/** 临时设置输出音量倍率（0–1），传入 1 恢复当前用户音量。 */
+			setOutputVolumeMultiplier: (multiplier: number) => void;
 			toggleMute: () => void;
 			seek: (percent: number) => void;
 			seekToTime: (time: number) => void;
