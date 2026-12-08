@@ -71,6 +71,17 @@ export const ko: Translation = {
 	[Key.musicAudioPlayer]: "오디오 플레이어",
 	[Key.musicFloatingLyrics]: "플로팅 가사",
 	[Key.musicCloseFloatingLyrics]: "플로팅 가사 닫기",
+	[Key.voice]: "캐릭터 음성",
+	[Key.voiceOff]: "꺼짐",
+	[Key.voiceOn]: "켜짐",
+	[Key.voicePlaying]: "재생 중",
+	[Key.voicePlayRandom]: "대사 재생",
+	[Key.voiceSettings]: "음성 설정",
+	[Key.voiceVolume]: "음성 볼륨",
+	[Key.voiceRandomEnabled]: "무작위 대사 자동 재생",
+	[Key.voiceDucking]: "대사 재생 중 음악 줄이기",
+	[Key.voiceInterval]: "무작위 재생 간격",
+	[Key.voiceUnavailable]: "음성을 재생할 수 없습니다",
 
 	// Announcement
 	[Key.announcement]: "공지사항",

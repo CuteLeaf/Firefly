@@ -95,6 +95,18 @@ enum I18nKey {
 	musicFloatingLyrics = "musicFloatingLyrics",
 	musicCloseFloatingLyrics = "musicCloseFloatingLyrics",
 
+	voice = "voice",
+	voiceOff = "voiceOff",
+	voiceOn = "voiceOn",
+	voicePlaying = "voicePlaying",
+	voicePlayRandom = "voicePlayRandom",
+	voiceSettings = "voiceSettings",
+	voiceVolume = "voiceVolume",
+	voiceRandomEnabled = "voiceRandomEnabled",
+	voiceDucking = "voiceDucking",
+	voiceInterval = "voiceInterval",
+	voiceUnavailable = "voiceUnavailable",
+
 	themeColor = "themeColor",
 
 	lightMode = "lightMode",

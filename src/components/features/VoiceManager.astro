@@ -1,0 +1,406 @@
+---
+import { voiceConfig } from "@/config";
+import { url } from "@/utils/url-utils";
+
+const config = {
+	...voiceConfig,
+	character: {
+		...voiceConfig.character,
+		avatar: url(voiceConfig.character.avatar),
+	},
+};
+---
+
+<template id="firefly-voice-config" data-config={JSON.stringify(config)}></template>
+
+<script>
+	import type {
+		VoiceConfig,
+		VoiceEvents,
+		VoiceManager,
+		VoiceState,
+	} from "@/types/voiceConfig";
+	import { createMusicDucking } from "@/utils/music-ducking";
+	import { fetchVoiceManifest, type LoadedVoiceLine } from "@/utils/voice-manifest";
+
+	const enabledPreferenceKey = "firefly-voice-enabled";
+
+	function readEnabledPreference(defaultEnabled: boolean): boolean {
+		try {
+			const value = localStorage.getItem(enabledPreferenceKey);
+			if (value === "true" || value === "false") return value === "true";
+		} catch {
+			// 无法访问存储时，使用站点默认值。
+		}
+		return defaultEnabled;
+	}
+
+	function createVoiceManager(config: VoiceConfig): VoiceManager {
+		const audio = new Audio();
+		audio.preload = "none";
+		const { playback, source } = config;
+		// 直链队列由原生播放器读取，允许使用未提供 CORS 响应头的音频源。
+		if ("manifest" in source) audio.crossOrigin = "anonymous";
+		const applyMusicDucking = createMusicDucking(config.ducking);
+		const minDelay = Math.max(1, Math.ceil(playback.interval[0] * 1000));
+		const maxDelay = Math.min(2_147_483_647, Math.floor(playback.interval[1] * 1000));
+		let manifestRequest: Promise<boolean> | undefined;
+		const isRandomLine = (line: LoadedVoiceLine) =>
+			line.weight > 0 && line.tags.includes("random");
+		let lines: LoadedVoiceLine[] =
+			"voices" in source ? source.voices.map((line) => ({ ...line, url: line.src })) : [];
+		let randomLines = lines.filter(isRandomLine);
+		let manifestLoaded = "voices" in source;
+		let randomTimer: { id: number; deadline: number } | undefined;
+		let remainingDelay: number | undefined;
+		let firstPlayPending = playback.playOnEnable;
+		let waitingForGesture = false;
+		let recentIds: string[] = [];
+		let pendingSelection: object | undefined;
+		let current: { id: string; started: boolean } | undefined;
+
+		const settings = {
+			initialized: false,
+			enabled: readEnabledPreference(playback.defaultEnabled),
+			volume: Number.isFinite(playback.volume)
+				? Math.max(0, Math.min(1, playback.volume))
+				: 0.8,
+			randomEnabled: playback.randomEnabled,
+			duckingEnabled: config.ducking.enable,
+			error: null as string | null,
+		};
+
+		function emit<Name extends keyof VoiceEvents>(name: Name, detail: VoiceEvents[Name]) {
+			window.dispatchEvent(new CustomEvent(name, { detail }));
+		}
+
+		function getState(): VoiceState {
+			return {
+				...settings,
+				character: { ...config.character },
+				isPlaying: current?.started ?? false,
+				currentId: current?.id ?? null,
+			};
+		}
+
+		function reportError(id: string | null, message: string) {
+			settings.error = message;
+			emit("fv:error", { id, message });
+		}
+
+		function syncMusicDucking() {
+			applyMusicDucking(Boolean(settings.duckingEnabled && current?.started && settings.volume > 0));
+		}
+
+		function emitSettings() {
+			emit("fv:settings", {
+				randomEnabled: settings.randomEnabled,
+				duckingEnabled: settings.duckingEnabled,
+			});
+		}
+
+		function cancelRandomTimer() {
+			if (!randomTimer) return;
+			window.clearTimeout(randomTimer.id);
+			randomTimer = undefined;
+		}
+
+		function resetRandomCooldown() {
+			cancelRandomTimer();
+			remainingDelay = undefined;
+		}
+
+		function isAutoPaused() {
+			return playback.pauseWhenHidden && document.hidden;
+		}
+
+		function ensureManifest(): Promise<boolean> {
+			if (!("manifest" in source)) return Promise.resolve(true);
+			manifestRequest ??= fetchVoiceManifest(source.manifest)
+				.then((loaded) => {
+					lines = loaded;
+					randomLines = lines.filter(isRandomLine);
+					manifestLoaded = true;
+					return true;
+				})
+				.catch((error: unknown) => {
+					manifestRequest = undefined;
+					reportError(null, error instanceof Error ? error.message : String(error));
+					return false;
+				});
+			return manifestRequest;
+		}
+
+		async function prepareRandomPlayback(): Promise<void> {
+			if (!settings.enabled) return;
+			if (!manifestLoaded && !(await ensureManifest())) return;
+			scheduleRandomPlayback();
+		}
+
+		function scheduleRandomPlayback() {
+			if (
+				!settings.initialized ||
+				!settings.enabled ||
+				waitingForGesture ||
+				pendingSelection ||
+				current ||
+				randomLines.length === 0
+			) {
+				return;
+			}
+
+			if (firstPlayPending) {
+				if (!isAutoPaused()) {
+					const line = pickLine(randomLines);
+					if (line) void playLine(line, true);
+				}
+				return;
+			}
+			if (!settings.randomEnabled || randomTimer || !(minDelay <= maxDelay)) return;
+
+			// 台词结束后抽取新间隔；页面恢复可见时沿用暂停前的剩余时间。
+			const delay =
+				remainingDelay ??
+				minDelay + Math.floor(Math.random() * (maxDelay - minDelay + 1));
+			remainingDelay = delay;
+			if (isAutoPaused()) return;
+
+			const id = window.setTimeout(() => {
+				randomTimer = undefined;
+				if (isAutoPaused()) {
+					remainingDelay = 0;
+					return;
+				}
+				remainingDelay = undefined;
+				const line = pickLine(randomLines);
+				if (line) void playLine(line);
+			}, delay);
+			randomTimer = { id, deadline: performance.now() + delay };
+		}
+
+		document.addEventListener("visibilitychange", () => {
+			if (document.hidden) {
+				syncMusicDucking();
+			}
+			if (!playback.pauseWhenHidden) return;
+			if (!document.hidden) {
+				scheduleRandomPlayback();
+			} else if (randomTimer) {
+				remainingDelay = Math.max(0, randomTimer.deadline - performance.now());
+				cancelRandomTimer();
+			}
+		});
+
+		// 恢复访客偏好后，浏览器可能要求一次真实交互才能播放有声媒体。
+		function resumeAfterGesture(event: Event) {
+			if (!event.isTrusted || !waitingForGesture) return;
+			waitingForGesture = false;
+			scheduleRandomPlayback();
+		}
+
+		window.addEventListener("click", resumeAfterGesture, true);
+		window.addEventListener("keydown", resumeAfterGesture, true);
+
+		function rememberLine(id: string) {
+			recentIds = [id, ...recentIds.filter((recentId) => recentId !== id)]
+				.slice(0, Math.max(0, playback.avoidRepeat));
+		}
+
+		function init(): Promise<void> {
+			if (!settings.initialized) {
+				settings.initialized = true;
+				audio.volume = settings.volume;
+				emit("fv:init", getState());
+			}
+			return prepareRandomPlayback();
+		}
+
+		function stop() {
+			pendingSelection = undefined;
+			const request = current;
+			if (!request) return;
+			// 先清理当前请求，再取消加载，以免旧的 play() 回调影响下一句。
+			current = undefined;
+			audio.pause();
+			audio.removeAttribute("src");
+			audio.load();
+			applyMusicDucking(false);
+			if (request.started) emit("fv:end", { id: request.id });
+			scheduleRandomPlayback();
+		}
+
+		function fail(id: string, message: string) {
+			// 加载失败的台词也留在最近记录中，避免下一轮立刻选中失效资源。
+			rememberLine(id);
+			stop();
+			reportError(id, message);
+		}
+
+		audio.addEventListener("ended", () => {
+			if (audio.ended) stop();
+		});
+		audio.addEventListener("error", () => {
+			if (current && audio.error) {
+				fail(current.id, audio.error.message || "Failed to load voice audio");
+			}
+		});
+
+		async function playLine(line: LoadedVoiceLine, onEnable = false): Promise<void> {
+			if (!settings.enabled) return;
+			firstPlayPending = false;
+			waitingForGesture = false;
+			resetRandomCooldown();
+			const previous = current;
+			const request = { id: line.id, started: false };
+			current = request;
+			if (previous) audio.pause();
+			audio.src = line.url;
+			if (previous?.started) {
+				applyMusicDucking(false);
+				emit("fv:end", { id: previous.id });
+			}
+			if (current !== request) return;
+
+			try {
+				await audio.play();
+			} catch (error) {
+				if (current === request) {
+					const message = error instanceof Error ? error.message : String(error);
+					if (error instanceof DOMException && error.name === "NotAllowedError") {
+						waitingForGesture = true;
+						firstPlayPending = onEnable;
+						stop();
+						// 浏览器等待一次交互以解锁语音，此时保留已启用状态。
+						emit("fv:error", { id: request.id, message });
+					} else {
+						fail(request.id, message);
+					}
+				}
+				return;
+			}
+
+			// 切换或停止台词时，旧请求的播放结果仍可能随后送达。
+			if (current !== request) return;
+			request.started = true;
+			rememberLine(request.id);
+			settings.error = null;
+			syncMusicDucking();
+			emit("fv:play", { id: request.id, text: line.text });
+		}
+
+		function pickLine(pool: LoadedVoiceLine[]): LoadedVoiceLine | undefined {
+			if (pool.length === 0) return undefined;
+			const poolIds = new Set(pool.map((line) => line.id));
+			// 保留至少一个候选，只用当前语音池中最近出现过的台词做排除。
+			const excluded = recentIds
+				.filter((id) => poolIds.has(id))
+				.slice(0, poolIds.size - 1);
+			const candidates = pool.filter((line) => !excluded.includes(line.id));
+			const scale = candidates.reduce((max, line) => Math.max(max, line.weight), 0);
+			const total = candidates.reduce((sum, line) => sum + line.weight / scale, 0);
+			let threshold = Math.random() * total;
+			for (const line of candidates) {
+				threshold -= line.weight / scale;
+				if (threshold < 0) return line;
+			}
+			return candidates.at(-1);
+		}
+
+		async function playRequested(
+			select: () => LoadedVoiceLine | undefined,
+			requestedId?: string,
+		): Promise<void> {
+			if (!settings.enabled) return;
+			if (!manifestLoaded) {
+				const request = {};
+				pendingSelection = request;
+				const loaded = await ensureManifest();
+				if (pendingSelection !== request) return;
+				pendingSelection = undefined;
+				if (!loaded) return;
+			}
+			const line = select();
+			if (line) return playLine(line);
+			if (requestedId !== undefined) {
+				reportError(requestedId, "Unknown voice line");
+			}
+			scheduleRandomPlayback();
+		}
+
+		function setEnabled(enabled: boolean) {
+			if (settings.enabled === enabled) {
+				if (enabled) void prepareRandomPlayback();
+				return;
+			}
+			settings.enabled = enabled;
+			settings.error = null;
+			try {
+				localStorage.setItem(enabledPreferenceKey, String(enabled));
+			} catch {
+				// 存储不可用时，本次访问仍可切换语音。
+			}
+			if (!enabled) {
+				waitingForGesture = false;
+				resetRandomCooldown();
+				stop();
+			}
+			if (settings.enabled === enabled) emit("fv:enabled", { enabled });
+			if (enabled) void prepareRandomPlayback();
+		}
+
+		return {
+			init,
+			getState,
+			enable: () => setEnabled(true),
+			disable: () => setEnabled(false),
+			toggle: () => setEnabled(!settings.enabled),
+			playRandom: () =>
+				playRequested(() => {
+					if (randomLines.length === 0) reportError(null, "No random voice lines");
+					return pickLine(randomLines);
+				}),
+			playById: (id) => playRequested(() => lines.find((line) => line.id === id), id),
+			stop,
+			setVolume(volume) {
+				if (!Number.isFinite(volume)) return;
+				const nextVolume = Math.max(0, Math.min(1, volume));
+				if (nextVolume === settings.volume) return;
+				settings.volume = nextVolume;
+				audio.volume = nextVolume;
+				if (current?.started) syncMusicDucking();
+				emit("fv:volume", { volume: nextVolume });
+			},
+			setRandomEnabled(enabled) {
+				if (settings.randomEnabled === enabled) return;
+				settings.randomEnabled = enabled;
+				if (enabled) scheduleRandomPlayback();
+				else resetRandomCooldown();
+				emitSettings();
+			},
+			setDuckingEnabled(enabled) {
+				if (settings.duckingEnabled === enabled) return;
+				settings.duckingEnabled = enabled;
+				syncMusicDucking();
+				emitSettings();
+			},
+			trigger(event) {
+				void playRequested(() =>
+					pickLine(lines.filter((line) => line.weight > 0 && line.tags.includes(event))),
+				);
+			},
+		};
+	}
+
+	// 和音乐管理器一样，Swup 重跑脚本时复用音频实例及随机播放计时器。
+	if (!window.__fireflyVoice) {
+		const config = document.querySelector<HTMLTemplateElement>("#firefly-voice-config")
+			?.dataset.config;
+		if (config) {
+			const voiceConfig: VoiceConfig = JSON.parse(config);
+			if (voiceConfig.enable) {
+				window.__fireflyVoice = createVoiceManager(voiceConfig);
+				void window.__fireflyVoice.init();
+			}
+		}
+	}
+</script>

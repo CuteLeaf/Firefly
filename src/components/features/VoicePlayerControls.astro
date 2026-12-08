@@ -1,0 +1,337 @@
+---
+import { Icon } from "astro-icon/components";
+import { siteConfig, voiceConfig } from "@/config";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import { url } from "@/utils/url-utils";
+
+interface Props {
+	widgetId: string;
+}
+
+const { widgetId } = Astro.props;
+const { character, playback, ducking } = voiceConfig;
+const volumeId = `${widgetId}-voice-volume`;
+const volumePercent = Math.round(playback.volume * 100);
+const [min, max] = playback.interval;
+const inMinutes = min % 60 === 0 && max % 60 === 0;
+const divisor = inMinutes ? 60 : 1;
+const intervalFormatter = new Intl.NumberFormat(
+	siteConfig.lang.replaceAll("_", "-"),
+	{
+		style: "unit",
+		unit: inMinutes ? "minute" : "second",
+		unitDisplay: "long",
+	},
+);
+const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
+---
+
+<firefly-voice-controls
+	class="relative mx-1 mt-2 block border-t border-neutral-300/60 pt-2.5 dark:border-white/10"
+	data-off={i18n(I18nKey.voiceOff)}
+	data-on={i18n(I18nKey.voiceOn)}
+	data-playing={i18n(I18nKey.voicePlaying)}
+>
+	<div class="voice-row flex items-center gap-2">
+		<img src={url(character.avatar)} alt="" width="34" height="34" class="size-[34px] shrink-0 rounded-full object-cover" />
+		<div class="min-w-0 flex-1">
+			<p class="truncate text-sm font-bold leading-tight text-neutral-800 dark:text-neutral-100">
+				{i18n(I18nKey.voice)}
+			</p>
+			<p class="flex min-w-0 items-center gap-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+				<span class="truncate">{character.name}</span>
+				<span aria-hidden="true">·</span>
+				<span class="shrink-0" data-voice-status>{i18n(I18nKey.voiceOff)}</span>
+			</p>
+		</div>
+		<button type="button" class="voice-button" data-voice-play disabled title={i18n(I18nKey.voicePlayRandom)} aria-label={i18n(I18nKey.voicePlayRandom)}>
+			<Icon name="material-symbols:shuffle-rounded" class="text-xl" aria-hidden="true" />
+		</button>
+		<button type="button" role="switch" class="voice-button voice-switch" data-voice-toggle disabled aria-checked="false" aria-label={i18n(I18nKey.voice)}>
+			<span class="voice-switch-track" aria-hidden="true"></span>
+		</button>
+	</div>
+	<p data-voice-error role="status" class="mt-2 text-xs text-neutral-600 dark:text-neutral-300" hidden>
+		{i18n(I18nKey.voiceUnavailable)}
+	</p>
+
+	<details class="voice-settings">
+		<summary class="voice-button" title={i18n(I18nKey.voiceSettings)} aria-label={i18n(I18nKey.voiceSettings)}>
+			<span class="voice-settings-label">{i18n(I18nKey.voiceSettings)}</span>
+			<Icon name="material-symbols:expand-more-rounded" class="voice-chevron text-lg" aria-hidden="true" />
+		</summary>
+		<div class="voice-settings-body grid gap-2.5 px-0.5 pb-1 text-xs text-neutral-700 dark:text-neutral-200">
+			<div class="grid gap-1">
+				<div class="flex items-center justify-between gap-2">
+					<label for={volumeId}>{i18n(I18nKey.voiceVolume)}</label>
+					<output data-voice-volume-value for={volumeId} class="tabular-nums text-neutral-500 dark:text-neutral-400">{volumePercent}%</output>
+				</div>
+				<input id={volumeId} data-voice-volume type="range" min="0" max="100" step="1" value={volumePercent} class="voice-volume w-full" disabled />
+			</div>
+			<label class="voice-option">
+				<span class="relative flex shrink-0">
+					<input type="checkbox" class="peer" data-voice-random checked={playback.randomEnabled} disabled />
+					<Icon name="material-symbols:check-rounded" class="pointer-events-none absolute inset-0 hidden size-4 text-white peer-checked:block" aria-hidden="true" />
+				</span>
+				<span>{i18n(I18nKey.voiceRandomEnabled)}</span>
+			</label>
+			<label class="voice-option">
+				<span class="relative flex shrink-0">
+					<input type="checkbox" class="peer" data-voice-ducking checked={ducking.enable} disabled />
+					<Icon name="material-symbols:check-rounded" class="pointer-events-none absolute inset-0 hidden size-4 text-white peer-checked:block" aria-hidden="true" />
+				</span>
+				<span>{i18n(I18nKey.voiceDucking)}</span>
+			</label>
+			<p class="flex flex-wrap gap-x-1 text-neutral-500 dark:text-neutral-400">
+				<span>{i18n(I18nKey.voiceInterval)}</span><span>{interval}</span>
+			</p>
+		</div>
+	</details>
+</firefly-voice-controls>
+
+<script>
+	class FireflyVoiceControls extends HTMLElement {
+		private listeners?: AbortController;
+
+		connectedCallback() {
+			const toggle = this.querySelector<HTMLButtonElement>("[data-voice-toggle]");
+			const play = this.querySelector<HTMLButtonElement>("[data-voice-play]");
+			const status = this.querySelector<HTMLElement>("[data-voice-status]");
+			const volume = this.querySelector<HTMLInputElement>("[data-voice-volume]");
+			const volumeValue = this.querySelector<HTMLOutputElement>("[data-voice-volume-value]");
+			const random = this.querySelector<HTMLInputElement>("[data-voice-random]");
+			const ducking = this.querySelector<HTMLInputElement>("[data-voice-ducking]");
+			const error = this.querySelector<HTMLElement>("[data-voice-error]");
+			if (!toggle || !play || !status || !volume || !volumeValue || !random || !ducking || !error) {
+				return;
+			}
+
+			this.listeners?.abort();
+			this.listeners = new AbortController();
+			const options = { signal: this.listeners.signal };
+			const render = () => {
+				const state = window.__fireflyVoice?.getState();
+				if (!state?.initialized) return;
+				toggle.disabled = volume.disabled = random.disabled = ducking.disabled = false;
+				play.disabled = !state.enabled;
+				toggle.setAttribute("aria-checked", String(state.enabled));
+				const statusKey = state.isPlaying ? "playing" : state.enabled ? "on" : "off";
+				status.textContent = this.dataset[statusKey] ?? "";
+				const percent = Math.round(state.volume * 100);
+				volume.value = String(percent);
+				volumeValue.value = `${percent}%`;
+				random.checked = state.randomEnabled;
+				ducking.checked = state.duckingEnabled;
+				error.hidden = !state.enabled || !state.error;
+			};
+
+			toggle.addEventListener("click", () => window.__fireflyVoice?.toggle(), options);
+			play.addEventListener("click", () => void window.__fireflyVoice?.playRandom(), options);
+			volume.addEventListener("input", () => {
+				window.__fireflyVoice?.setVolume(volume.valueAsNumber / 100);
+			}, options);
+			random.addEventListener("change", () => {
+				window.__fireflyVoice?.setRandomEnabled(random.checked);
+			}, options);
+			ducking.addEventListener("change", () => {
+				window.__fireflyVoice?.setDuckingEnabled(ducking.checked);
+			}, options);
+
+			// 导航栏和侧边栏只渲染同一个管理器的状态。Swup 替换侧边栏时移除旧视图监听。
+			for (const name of ["fv:init", "fv:enabled", "fv:play", "fv:end", "fv:volume", "fv:settings", "fv:error"]) {
+				window.addEventListener(name, render, options);
+			}
+			render();
+		}
+
+		disconnectedCallback() {
+			this.listeners?.abort();
+		}
+	}
+
+	if (!customElements.get("firefly-voice-controls")) {
+		customElements.define("firefly-voice-controls", FireflyVoiceControls);
+	}
+</script>
+
+<style>
+	.voice-row {
+		min-height: 2.5rem;
+	}
+
+	firefly-voice-controls:has(details:not([open])) .voice-row {
+		padding-inline-end: 1.75rem;
+	}
+
+	.voice-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 2.25rem;
+		min-width: 2rem;
+		border-radius: 0.5rem;
+		color: var(--color-neutral-600, #525252);
+		cursor: pointer;
+	}
+
+	:global(.dark) .voice-button {
+		color: var(--color-neutral-300, #d4d4d4);
+	}
+
+	.voice-button:hover:not(:disabled) {
+		color: var(--primary);
+		background: var(--btn-plain-bg-hover);
+	}
+
+	.voice-button:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	.voice-button:focus-visible,
+	.voice-volume:focus-visible,
+	.voice-option input:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
+
+	.voice-switch {
+		min-width: 2.5rem;
+	}
+
+	.voice-switch-track {
+		display: flex;
+		align-items: center;
+		width: 2.15rem;
+		height: 1.25rem;
+		padding: 0.125rem;
+		border-radius: 999px;
+		background: var(--color-neutral-400, #a3a3a3);
+		transition: background-color 150ms;
+	}
+
+	.voice-switch-track::after {
+		content: "";
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		background: white;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
+		transition: margin-inline-start 150ms;
+	}
+
+	.voice-switch[aria-checked="true"] .voice-switch-track {
+		background: var(--primary);
+	}
+
+	.voice-switch[aria-checked="true"] .voice-switch-track::after {
+		margin-inline-start: 0.9rem;
+	}
+
+	.voice-settings summary {
+		width: 100%;
+		gap: 0.2rem;
+		list-style: none;
+		font-size: 0.75rem;
+	}
+
+	.voice-settings summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.voice-settings:not([open]) summary {
+		position: absolute;
+		inset-inline-end: 0;
+		inset-block-start: 0.75rem;
+		width: 1.75rem;
+		min-width: 0;
+	}
+
+	.voice-settings:not([open]) .voice-settings-label {
+		display: none;
+	}
+
+	.voice-settings[open] .voice-chevron {
+		rotate: 180deg;
+	}
+
+	.voice-volume {
+		--voice-rail-color: color-mix(in srgb, currentColor 16%, transparent);
+		--voice-thumb-border: color-mix(in srgb, currentColor 22%, transparent);
+		appearance: none;
+		height: 1.35rem;
+		border-radius: 999px;
+		color: inherit;
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.voice-volume::-webkit-slider-runnable-track {
+		height: 0.95rem;
+		border-radius: 999px;
+		background: var(--voice-rail-color);
+	}
+
+	.voice-volume::-moz-range-track {
+		height: 0.95rem;
+		border-radius: 999px;
+		background: var(--voice-rail-color);
+	}
+
+	.voice-volume::-webkit-slider-thumb {
+		appearance: none;
+		width: 0.9rem;
+		height: 0.9rem;
+		margin-top: 0.025rem;
+		border: 1px solid var(--voice-thumb-border);
+		border-radius: 50%;
+		background: white;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
+	}
+
+	.voice-volume::-moz-range-thumb {
+		box-sizing: border-box;
+		width: 0.9rem;
+		height: 0.9rem;
+		border: 1px solid var(--voice-thumb-border);
+		border-radius: 50%;
+		background: white;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
+	}
+
+	.voice-option {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 1.35rem;
+		cursor: pointer;
+	}
+
+	.voice-option input {
+		appearance: none;
+		width: 1rem;
+		height: 1rem;
+		border: 1px solid var(--color-neutral-400, #a3a3a3);
+		border-radius: 50%;
+	}
+
+	.voice-option input:checked {
+		border-color: var(--primary);
+		background: var(--primary);
+	}
+
+	@media (forced-colors: active) {
+		.voice-option input,
+		.voice-volume {
+			appearance: auto;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.voice-switch-track,
+		.voice-switch-track::after {
+			transition: none;
+		}
+	}
+</style>

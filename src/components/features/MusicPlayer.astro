@@ -1,8 +1,9 @@
 ---
 import { Icon } from "astro-icon/components";
-import { musicPlayerConfig } from "@/config/musicConfig";
+import { musicPlayerConfig, voiceConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import VoicePlayerControls from "./VoicePlayerControls.astro";
 
 interface Props {
 	class?: string;
@@ -19,6 +20,8 @@ const widgetId =
 
 <div id={widgetId} class:list={["music-player-widget w-full relative transition-all duration-300", className]} style={style} role="region" aria-label={i18n(I18nKey.music)}>
 
+<!-- 音乐加载浮层仅覆盖音乐控件，语音开关仍可操作。 -->
+<div class="relative">
     <!-- Top Row: Cover & Info -->
 <div class="flex items-center gap-2 mb-2 px-1">
     <!-- Circular Cover -->
@@ -144,6 +147,8 @@ const widgetId =
         <Icon name="material-symbols:sync-rounded" class="text-3xl" aria-hidden="true" />
     </div>
 </div>
+</div>
+{voiceConfig.enable && <VoicePlayerControls widgetId={widgetId} />}
 </div>
 
 <style>

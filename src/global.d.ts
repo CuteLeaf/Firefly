@@ -1,7 +1,18 @@
 import type { SakuraManagerLike } from "./types/sakura-worker";
+import type { VoiceEvents, VoiceManager } from "./types/voiceConfig";
 import type { WavesManagerLike } from "./types/waves";
 
 declare global {
+	interface WindowEventMap {
+		"fv:init": CustomEvent<VoiceEvents["fv:init"]>;
+		"fv:enabled": CustomEvent<VoiceEvents["fv:enabled"]>;
+		"fv:play": CustomEvent<VoiceEvents["fv:play"]>;
+		"fv:end": CustomEvent<VoiceEvents["fv:end"]>;
+		"fv:volume": CustomEvent<VoiceEvents["fv:volume"]>;
+		"fv:settings": CustomEvent<VoiceEvents["fv:settings"]>;
+		"fv:error": CustomEvent<VoiceEvents["fv:error"]>;
+	}
+
 	interface HTMLElementTagNameMap {
 		"table-of-contents": HTMLElement & {
 			init?: () => void;
@@ -25,6 +36,8 @@ declare global {
 		/** 按需加载 pagefind.js，由 Navbar.astro 的内联脚本挂载；幂等 */
 		__loadPagefind?: () => Promise<void>;
 		__pagefindLoading?: Promise<void>;
+		/** Swup 切页时复用的角色语音管理器。 */
+		__fireflyVoice?: VoiceManager;
 		__fireflyMusic?: {
 			init: () => Promise<void>;
 			getState: () => {

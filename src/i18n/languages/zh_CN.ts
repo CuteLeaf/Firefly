@@ -71,6 +71,17 @@ export const zh_CN: Translation = {
 	[Key.musicAudioPlayer]: "音频播放器",
 	[Key.musicFloatingLyrics]: "悬浮歌词",
 	[Key.musicCloseFloatingLyrics]: "关闭悬浮歌词",
+	[Key.voice]: "角色语音",
+	[Key.voiceOff]: "已关闭",
+	[Key.voiceOn]: "已开启",
+	[Key.voicePlaying]: "播放中",
+	[Key.voicePlayRandom]: "播放一句",
+	[Key.voiceSettings]: "语音设置",
+	[Key.voiceVolume]: "角色音量",
+	[Key.voiceRandomEnabled]: "自动随机播放",
+	[Key.voiceDucking]: "说话时降低音乐音量",
+	[Key.voiceInterval]: "随机播放间隔",
+	[Key.voiceUnavailable]: "语音暂时无法播放",
 
 	// 公告栏
 	[Key.announcement]: "公告",

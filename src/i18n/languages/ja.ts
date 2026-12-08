@@ -71,6 +71,17 @@ export const ja: Translation = {
 	[Key.musicAudioPlayer]: "オーディオプレーヤー",
 	[Key.musicFloatingLyrics]: "フローティング歌詞",
 	[Key.musicCloseFloatingLyrics]: "フローティング歌詞を閉じる",
+	[Key.voice]: "キャラクターボイス",
+	[Key.voiceOff]: "オフ",
+	[Key.voiceOn]: "オン",
+	[Key.voicePlaying]: "再生中",
+	[Key.voicePlayRandom]: "セリフを再生",
+	[Key.voiceSettings]: "ボイス設定",
+	[Key.voiceVolume]: "ボイス音量",
+	[Key.voiceRandomEnabled]: "ランダムに自動再生",
+	[Key.voiceDucking]: "会話中に音楽の音量を下げる",
+	[Key.voiceInterval]: "ランダム再生間隔",
+	[Key.voiceUnavailable]: "ボイスを再生できません",
 
 	// お知らせ
 	[Key.announcement]: "お知らせ",

@@ -71,6 +71,17 @@ export const ru: Translation = {
 	[Key.musicAudioPlayer]: "Аудиоплеер",
 	[Key.musicFloatingLyrics]: "Плавающие субтитры",
 	[Key.musicCloseFloatingLyrics]: "Закрыть плавающие субтитры",
+	[Key.voice]: "Голос персонажа",
+	[Key.voiceOff]: "Выключен",
+	[Key.voiceOn]: "Включён",
+	[Key.voicePlaying]: "Воспроизводится",
+	[Key.voicePlayRandom]: "Воспроизвести реплику",
+	[Key.voiceSettings]: "Настройки голоса",
+	[Key.voiceVolume]: "Громкость голоса",
+	[Key.voiceRandomEnabled]: "Случайные реплики автоматически",
+	[Key.voiceDucking]: "Приглушать музыку во время речи",
+	[Key.voiceInterval]: "Интервал случайного воспроизведения",
+	[Key.voiceUnavailable]: "Голос недоступен",
 
 	// Объявление
 	[Key.announcement]: "Объявление",

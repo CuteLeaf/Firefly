@@ -71,6 +71,17 @@ export const es: Translation = {
 	[Key.musicAudioPlayer]: "Reproductor de audio",
 	[Key.musicFloatingLyrics]: "Letra flotante",
 	[Key.musicCloseFloatingLyrics]: "Cerrar la letra flotante",
+	[Key.voice]: "Voz del personaje",
+	[Key.voiceOff]: "Desactivada",
+	[Key.voiceOn]: "Activada",
+	[Key.voicePlaying]: "Reproduciendo",
+	[Key.voicePlayRandom]: "Reproducir una frase",
+	[Key.voiceSettings]: "Ajustes de voz",
+	[Key.voiceVolume]: "Volumen de voz",
+	[Key.voiceRandomEnabled]: "Reproducir frases al azar",
+	[Key.voiceDucking]: "Bajar la música al hablar",
+	[Key.voiceInterval]: "Intervalo aleatorio",
+	[Key.voiceUnavailable]: "La voz no está disponible",
 
 	// Announcement
 	[Key.announcement]: "Anuncio",
