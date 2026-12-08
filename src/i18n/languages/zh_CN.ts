@@ -82,6 +82,7 @@ export const zh_CN: Translation = {
 	[Key.voiceDucking]: "说话时降低音乐音量",
 	[Key.voiceInterval]: "随机播放间隔",
 	[Key.voiceUnavailable]: "语音暂时无法播放",
+	[Key.voiceInteractionRequired]: "点击页面以播放语音",
 
 	// 公告栏
 	[Key.announcement]: "公告",

@@ -2,6 +2,8 @@
 
 在 `src/config/voiceConfig.ts` 中设置 `enable: true`，访客即可在音乐播放器下方开启语音。默认队列包含五条芙宁娜试播语音。站长可以在 `source.voices` 中配置自己的台词，每条包含唯一的 `id`、`text`、`src`、`tags` 和 `weight`，并在 `src` 中填写完整的音频 URL。
 
+`playOnEnable` 会在每次开启语音后尝试播放一句。`pauseWhenHidden` 会在页面隐藏时暂停台词和倒计时，页面恢复可见后从原处继续。浏览器拦截有声播放时，播放器会提示访客点击页面，并重试同一句台词。
+
 使用 R2 时，把专用语音桶绑定到自定义域名，例如 `audio.example.com`。先上传音频，再上传 `voices/firefly/manifest.json`，其中包含 `version`、`character`、`language` 和 `voices`。在配置中将 `source` 改成 `{ manifest: "https://audio.example.com/voices/firefly/manifest.json" }`。索引里的 `daily/001.mp3` 会解析为同域下的 `/voices/firefly/daily/001.mp3`。`random` 标签用于随机播放，其余标签可由 `trigger()` 匹配。
 
 | 对象 | Content-Type | Cache-Control |

@@ -82,6 +82,7 @@ export const ja: Translation = {
 	[Key.voiceDucking]: "会話中に音楽の音量を下げる",
 	[Key.voiceInterval]: "ランダム再生間隔",
 	[Key.voiceUnavailable]: "ボイスを再生できません",
+	[Key.voiceInteractionRequired]: "ページをクリックしてボイスを再生",
 
 	// お知らせ
 	[Key.announcement]: "お知らせ",

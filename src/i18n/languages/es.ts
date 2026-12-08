@@ -82,6 +82,8 @@ export const es: Translation = {
 	[Key.voiceDucking]: "Bajar la música al hablar",
 	[Key.voiceInterval]: "Intervalo aleatorio",
 	[Key.voiceUnavailable]: "La voz no está disponible",
+	[Key.voiceInteractionRequired]:
+		"Haz clic en la página para reproducir la voz",
 
 	// Announcement
 	[Key.announcement]: "Anuncio",

@@ -82,6 +82,7 @@ export const ko: Translation = {
 	[Key.voiceDucking]: "대사 재생 중 음악 줄이기",
 	[Key.voiceInterval]: "무작위 재생 간격",
 	[Key.voiceUnavailable]: "음성을 재생할 수 없습니다",
+	[Key.voiceInteractionRequired]: "페이지를 클릭해 음성을 재생하세요",
 
 	// Announcement
 	[Key.announcement]: "공지사항",

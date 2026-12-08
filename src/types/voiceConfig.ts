@@ -29,7 +29,9 @@ export interface VoiceConfig {
 		/** 每次台词结束后抽取下一次播放间隔，单位秒。 */
 		interval: [min: number, max: number];
 		avoidRepeat: number;
+		/** 每次开启语音后立即尝试播放一句。 */
 		playOnEnable: boolean;
+		/** 页面隐藏时暂停台词和随机倒计时。 */
 		pauseWhenHidden: boolean;
 	};
 	ducking: {
@@ -47,9 +49,10 @@ export interface VoiceState {
 	randomEnabled: boolean;
 	duckingEnabled: boolean;
 	isPlaying: boolean;
+	waitingForGesture: boolean;
 	character: VoiceConfig["character"];
 	error: string | null;
-	/** 正在加载或播放的台词 ID。 */
+	/** 已选中但尚未结束的台词 ID，包括暂停和等待交互时。 */
 	currentId: string | null;
 }
 
@@ -63,9 +66,10 @@ export interface VoiceManager {
 	playRandom(): Promise<void>;
 	/** 等待指定台词开始播放。播放失败通过 fv:error 通知。 */
 	playById(id: string): Promise<void>;
+	/** 停止当前台词并取消待播放请求。再次主动播放或开启语音、随机播放可恢复调度。 */
 	stop(): void;
 	setVolume(volume: number): void;
-	/** 控制首次启用语音后的定时随机播放。 */
+	/** 控制定时随机播放。 */
 	setRandomEnabled(enabled: boolean): void;
 	setDuckingEnabled(enabled: boolean): void;
 	/** 从带有对应事件标签的台词中抽取一条。 */
@@ -78,6 +82,11 @@ export interface VoiceEvents {
 	"fv:play": { id: string; text: string };
 	/** 已开始的台词播放完毕，或被停止、替换。 */
 	"fv:end": { id: string };
+	/** 暂停、恢复或主动停止时同步播放状态。 */
+	"fv:playback": Pick<
+		VoiceState,
+		"currentId" | "isPlaying" | "waitingForGesture"
+	>;
 	"fv:volume": { volume: number };
 	"fv:settings": { randomEnabled: boolean; duckingEnabled: boolean };
 	/** 错误未关联具体台词时，id 为 null。 */

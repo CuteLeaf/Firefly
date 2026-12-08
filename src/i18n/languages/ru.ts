@@ -82,6 +82,8 @@ export const ru: Translation = {
 	[Key.voiceDucking]: "Приглушать музыку во время речи",
 	[Key.voiceInterval]: "Интервал случайного воспроизведения",
 	[Key.voiceUnavailable]: "Голос недоступен",
+	[Key.voiceInteractionRequired]:
+		"Нажмите на страницу, чтобы воспроизвести голос",
 
 	// Объявление
 	[Key.announcement]: "Объявление",

@@ -32,6 +32,8 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 	data-off={i18n(I18nKey.voiceOff)}
 	data-on={i18n(I18nKey.voiceOn)}
 	data-playing={i18n(I18nKey.voicePlaying)}
+	data-unavailable={i18n(I18nKey.voiceUnavailable)}
+	data-interaction-required={i18n(I18nKey.voiceInteractionRequired)}
 >
 	<div class="voice-row flex items-center gap-2">
 		<img src={url(character.avatar)} alt="" width="34" height="34" class="size-[34px] shrink-0 rounded-full object-cover" />
@@ -52,9 +54,7 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 			<span class="voice-switch-track" aria-hidden="true"></span>
 		</button>
 	</div>
-	<p data-voice-error role="status" class="mt-2 text-xs text-neutral-600 dark:text-neutral-300" hidden>
-		{i18n(I18nKey.voiceUnavailable)}
-	</p>
+	<p data-voice-error role="status" class="mt-2 text-xs text-neutral-600 dark:text-neutral-300" hidden></p>
 
 	<details class="voice-settings">
 		<summary class="voice-button" title={i18n(I18nKey.voiceSettings)} aria-label={i18n(I18nKey.voiceSettings)}>
@@ -123,7 +123,11 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 				volumeValue.value = `${percent}%`;
 				random.checked = state.randomEnabled;
 				ducking.checked = state.duckingEnabled;
-				error.hidden = !state.enabled || !state.error;
+				const message = state.waitingForGesture
+					? this.dataset.interactionRequired
+					: state.error && this.dataset.unavailable;
+				error.hidden = !state.enabled || !message;
+				error.textContent = message ?? "";
 			};
 
 			toggle.addEventListener("click", () => window.__fireflyVoice?.toggle(), options);
@@ -139,7 +143,7 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 			}, options);
 
 			// 导航栏和侧边栏只渲染同一个管理器的状态。Swup 替换侧边栏时移除旧视图监听。
-			for (const name of ["fv:init", "fv:enabled", "fv:play", "fv:end", "fv:volume", "fv:settings", "fv:error"]) {
+			for (const name of ["fv:init", "fv:enabled", "fv:play", "fv:end", "fv:playback", "fv:volume", "fv:settings", "fv:error"]) {
 				window.addEventListener(name, render, options);
 			}
 			render();
