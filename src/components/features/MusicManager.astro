@@ -106,14 +106,15 @@ const managerConfigStr = JSON.stringify({
 
     // ── State ────────────────────────────────────────────────
     var loadVersion = 0; // incremented on each loadTrack to discard stale play() results
+    var savedVolume = parseFloat(localStorage.getItem('music-player-volume'));
+    var initialVolume = Number.isFinite(savedVolume) ? savedVolume : config.volume;
+    var outputVolumeMultiplier = 1;
     var state = {
         playlist: [],
         currentIndex: 0,
         isPlaying: false,
         playMode: 0, // 0: list, 1: one, 2: random
-        volume: localStorage.getItem('music-player-volume') !== null
-            ? parseFloat(localStorage.getItem('music-player-volume'))
-            : (config.volume || 0.7),
+        volume: Math.max(0, Math.min(1, initialVolume)),
         isMuted: false,
         lyrics: [],
         currentLrcIndex: -1,
@@ -461,19 +462,31 @@ const managerConfigStr = JSON.stringify({
         setPlayMode((state.playMode + 1) % 3);
     }
 
+    // 用户音量和静音由播放器控制，临时压低音量只调整媒体输出。
+    function applyOutputVolume() {
+        audio.volume = state.volume * outputVolumeMultiplier;
+        audio.muted = state.isMuted;
+    }
+
+    function setOutputVolumeMultiplier(multiplier) {
+        if (!Number.isFinite(multiplier)) return;
+        outputVolumeMultiplier = Math.max(0, Math.min(1, multiplier));
+        applyOutputVolume();
+    }
+
     function setVolume(val) {
+        if (!Number.isFinite(val)) return;
         val = Math.max(0, Math.min(1, val));
         state.volume = val;
         state.isMuted = false;
-        audio.volume = val;
-        audio.muted = false;
+        applyOutputVolume();
         localStorage.setItem('music-player-volume', val.toString());
         emit('fm:volume', { volume: val, isMuted: false });
     }
 
     function toggleMute() {
         state.isMuted = !state.isMuted;
-        audio.muted = state.isMuted;
+        applyOutputVolume();
         emit('fm:volume', { volume: state.volume, isMuted: state.isMuted });
     }
 
@@ -504,12 +517,6 @@ const managerConfigStr = JSON.stringify({
 
     audio.addEventListener('pause', function () {
         emitPlayState(false, true);
-    });
-
-    audio.addEventListener('volumechange', function () {
-        state.volume = audio.volume;
-        state.isMuted = audio.muted;
-        emit('fm:volume', { volume: state.volume, isMuted: state.isMuted });
     });
 
     audio.addEventListener('loadedmetadata', function () {
@@ -587,8 +594,7 @@ const managerConfigStr = JSON.stringify({
             }
 
             if (state.playlist.length > 0) {
-                // Apply volume
-                audio.volume = state.volume;
+                applyOutputVolume();
 
                 var startIndex = 0;
                 if (state.playMode === 2) {
@@ -663,6 +669,7 @@ const managerConfigStr = JSON.stringify({
         playPrev: playPrev,
         cyclePlayMode: cyclePlayMode,
         setVolume: setVolume,
+        setOutputVolumeMultiplier: setOutputVolumeMultiplier,
         toggleMute: toggleMute,
         seek: seek,
         seekToTime: seekToTime,

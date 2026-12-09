@@ -303,6 +303,20 @@ body.wallpaper-transparent #navbar-wrapper #navbar[data-full-width="true"] > div
     right: calc(var(--navbar-panel-inset) + 3rem);
 }
 
+/* 展开语音设置后，短视口内仍可滚动到面板底部。 */
+#navbar > div #music-nav-panel:has(firefly-voice-controls) {
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+@media (max-width: 399px) {
+    #navbar > div #music-nav-panel:has(firefly-voice-controls) {
+        right: var(--navbar-panel-inset);
+        max-width: calc(100% - var(--navbar-panel-inset) - 1rem);
+    }
+}
+
 @media (max-width: 767px) {
     #navbar > div #search-panel {
         left: var(--navbar-panel-inset);

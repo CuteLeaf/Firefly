@@ -1,7 +1,21 @@
 import type { SakuraManagerLike } from "./types/sakura-worker";
+import type { VoiceEvents, VoiceManager } from "./types/voiceConfig";
 import type { WavesManagerLike } from "./types/waves";
 
 declare global {
+	interface WindowEventMap {
+		"fv:init": CustomEvent<VoiceEvents["fv:init"]>;
+		"fv:enabled": CustomEvent<VoiceEvents["fv:enabled"]>;
+		"fv:play": CustomEvent<VoiceEvents["fv:play"]>;
+		"fv:end": CustomEvent<VoiceEvents["fv:end"]>;
+		"fv:playback": CustomEvent<VoiceEvents["fv:playback"]>;
+		"fv:volume": CustomEvent<VoiceEvents["fv:volume"]>;
+		"fv:settings": CustomEvent<VoiceEvents["fv:settings"]>;
+		"fv:character": CustomEvent<VoiceEvents["fv:character"]>;
+		"fv:characters": CustomEvent<VoiceEvents["fv:characters"]>;
+		"fv:error": CustomEvent<VoiceEvents["fv:error"]>;
+	}
+
 	interface HTMLElementTagNameMap {
 		"table-of-contents": HTMLElement & {
 			init?: () => void;
@@ -25,6 +39,8 @@ declare global {
 		/** 按需加载 pagefind.js，由 Navbar.astro 的内联脚本挂载；幂等 */
 		__loadPagefind?: () => Promise<void>;
 		__pagefindLoading?: Promise<void>;
+		/** Swup 切页时复用的角色语音管理器。 */
+		__fireflyVoice?: VoiceManager;
 		__fireflyMusic?: {
 			init: () => Promise<void>;
 			getState: () => {
@@ -63,6 +79,8 @@ declare global {
 			playPrev: () => void;
 			cyclePlayMode: () => void;
 			setVolume: (val: number) => void;
+			/** 临时设置输出音量倍率（0–1），传入 1 恢复当前用户音量。 */
+			setOutputVolumeMultiplier: (multiplier: number) => void;
 			toggleMute: () => void;
 			seek: (percent: number) => void;
 			seekToTime: (time: number) => void;
