@@ -142,7 +142,7 @@
   }
 
   /* 过渡：切页 / 切模式 / 初始化
-     - 切页：transform 合成动画（由 visit:start 的 FLIP 计算位移差驱动，避免 top 每帧重排卡顿）
+     - 切页：transform 合成动画（在 visit:transition 前用 FLIP 计算位移差，避免 top 每帧重排卡顿）
      - 切模式：top 过渡（无 DOM 替换，已验证丝滑） */
   html.is-page-transitioning .content-panel {
     transition: transform 220ms linear;

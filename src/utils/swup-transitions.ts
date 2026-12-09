@@ -1,3 +1,4 @@
+import type Swup from "@swup/astro/client/Swup";
 import { expressiveCodeConfig, navbarMode, siteConfig } from "@/config";
 import type { WALLPAPER_MODE } from "@/types/config";
 import { scheduleContentOverflowEnhancements } from "@/utils/content-overflow-utils";
@@ -11,12 +12,13 @@ import {
 	updateMainGridCols,
 	updateSidebarComponentsVisibility,
 } from "@/utils/grid-layout-utils";
+import { isHomePage } from "@/utils/layout-utils";
 import { scrollFunction } from "@/utils/scroll-utils";
 import {
 	syncBannerHomeTextVisibility,
 	updateNavbarTransparency,
 } from "@/utils/setting-utils";
-import { pathsEqual, url } from "@/utils/url-utils";
+import { isArticleDetailPage, pathsEqual } from "@/utils/url-utils";
 
 /**
  * 进度条：WAAPI 驱动 transform/opacity（合成线程动画）。
@@ -59,12 +61,49 @@ function finishProgressBar(): void {
 
 /**
  * Swup 页面切换编排（从 Layout.astro 迁出）。
- * 注册 link:click / content:replace / visit:start / page:view / visit:end 钩子。
+ * 管理切页动画、滚动恢复和内容替换后的界面同步。
  */
 function registerSwupHooks(): void {
-	// 非首页全屏模式与 overlay 一致（内容在最上面），首页 hero 结构回顶即可，
-	// 均无需自定义 swup 回顶行为，保留默认滚动到顶部
-	// TODO: temp solution to change the height of the banner
+	const origin = window.location.origin;
+	const scrollPositions = new Map<number, { top: number; left: number }>();
+	let renderedHistoryIndex: number | undefined = window.history.state?.index;
+
+	// popstate 触发时 history.state 已指向目标页，但当前 DOM 仍是离开的页面。
+	const saveScrollPosition = () => {
+		if (renderedHistoryIndex === undefined) return;
+		scrollPositions.set(renderedHistoryIndex, {
+			top: window.scrollY,
+			left: window.scrollX,
+		});
+	};
+	window.swup.hooks.before("history:popstate", saveScrollPosition);
+	window.swup.hooks.on("content:scroll", async (visit: Swup["visit"]) => {
+		const state = window.history.state;
+		renderedHistoryIndex = state?.index;
+		if (renderedHistoryIndex === undefined) return;
+
+		if (visit.history.popstate) {
+			// 缓存命中时切页可能早于浏览器的原生滚动恢复。等下一帧再定位，
+			// 让目标页完成布局，并避免刚恢复的位置被原生滚动覆盖。
+			const position = scrollPositions.get(renderedHistoryIndex);
+			if (position) {
+				await new Promise<number>(requestAnimationFrame);
+				window.scrollTo({ ...position, behavior: "instant" });
+			}
+			return;
+		}
+
+		// 后退后新开的页面可能复用原前进记录的编号。
+		scrollPositions.delete(renderedHistoryIndex);
+		if (
+			visit.history.action === "push" &&
+			isHomePage(new URL(visit.from.url, origin).pathname) &&
+			isArticleDetailPage(new URL(visit.to.url, origin).pathname)
+		) {
+			window.history.replaceState({ ...state, fireflyBackToHome: true }, "");
+		}
+	});
+
 	window.swup.hooks.on(
 		"link:click",
 		(_visit: unknown, { el }: { el: HTMLAnchorElement }) => {
@@ -133,32 +172,36 @@ function registerSwupHooks(): void {
 			}
 		}
 	});
-	window.swup.hooks.on("visit:start", (visit: { to: { url: string } }) => {
+	window.swup.hooks.on("visit:start", (visit: Swup["visit"]) => {
 		// Start progress bar（WAAPI 合成线程动画，不强制回流）
 		startProgressBar();
+		if (!visit.history.popstate) saveScrollPosition();
+	});
 
-		// 先回顶，让后续 FLIP 在 scroll=0 的坐标系内计算：
+	window.swup.hooks.before("visit:transition", (visit: Swup["visit"]) => {
+		// 普通跳转等 Swup 写入目标历史项再回顶，保留浏览器记录的离页位置。
+		// 先回顶让后续 FLIP 在 scroll=0 的坐标系内计算：
 		// 若在切页后才回顶，FLIP 的 invert 是按切页前滚动位置校准的，scroll 一复位就会导致
 		// 内容区从视口上方之外（滚动较深时 top<0）开始、再落回，表现为“冲过头再回落”。
 		// 必须用 instant：html 上有 scroll-behavior:smooth（main.css），behavior:"auto" 会被当作平滑滚动，
 		// 在 FLIP 期间与内容位移叠加、同样造成“顶到最顶部再回落”。
-		// 移动端（<768）不使用即时回顶，避免闪烁（由 swup 默认滚动接管）
-		if (window.innerWidth >= 768) {
+		// 移动端由 Swup 接管普通跳转的滚动。历史导航在替换内容后恢复滚动。
+		if (!visit.history.popstate && window.innerWidth >= 768) {
 			window.scrollTo({ top: 0, behavior: "instant" });
 		}
 
 		// 更新首页状态（body.is-home 驱动 CSS --content-top 等）
 		const bodyElement = document.querySelector("body") as HTMLElement;
-		const isHomePage = pathsEqual(visit.to.url, url("/"));
+		const isHome = isHomePage(new URL(visit.to.url, origin).pathname);
 		const wasHome = bodyElement.classList.contains("is-home");
 		const contentPanel = document.querySelector(
 			".content-panel",
 		) as HTMLElement | null;
 		// FLIP 只在 is-home 状态变化（首页↔非首页）时才有意义；文章↔文章、首页↔首页
 		// 类未变 → delta 必为 0，直接短路，避免常见切页白付两次强制布局读取
-		if (isHomePage !== wasHome && contentPanel) {
+		if (isHome !== wasHome && contentPanel) {
 			const oldTop = contentPanel.getBoundingClientRect().top; // 类切换前读
-			bodyElement.classList.toggle("is-home", isHomePage);
+			bodyElement.classList.toggle("is-home", isHome);
 			const newTop = contentPanel.getBoundingClientRect().top; // 类切换后读
 			const delta = oldTop - newTop;
 			// 全屏首页↔非首页 delta ≈ 92vh，总是超过 0.75 视口，此前被跳过导致内容区瞬间跳变；
@@ -168,6 +211,7 @@ function registerSwupHooks(): void {
 				document.documentElement.getAttribute("data-wallpaper-mode") ===
 				"fullscreen";
 			if (
+				visit.animation.animate &&
 				delta !== 0 &&
 				(isFullscreen || Math.abs(delta) <= window.innerHeight * 0.75)
 			) {
@@ -187,7 +231,7 @@ function registerSwupHooks(): void {
 		// Control navbar transparency based on page
 		const navbar = document.getElementById("navbar");
 		if (navbar) {
-			navbar.setAttribute("data-is-home", isHomePage.toString());
+			navbar.setAttribute("data-is-home", isHome.toString());
 
 			// 重新初始化semifull模式的滚动检测
 			// （全屏模式跳过：导航栏状态由 updateNavbarTransparency 统一管理，
