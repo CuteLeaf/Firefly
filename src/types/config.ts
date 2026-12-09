@@ -57,7 +57,15 @@ export type {
 	SponsorItem,
 	SponsorMethod,
 } from "./sponsorConfig";
-export type { VoiceConfig, VoiceLine, VoiceManifest } from "./voiceConfig";
+export type {
+	VoiceCharacter,
+	VoiceCharacterProfile,
+	VoiceCharacterState,
+	VoiceConfig,
+	VoiceLine,
+	VoiceManifest,
+	VoiceSource,
+} from "./voiceConfig";
 
 // 响应式图像布局类型
 export type ResponsiveImageLayout = "constrained" | "full-width" | "none";

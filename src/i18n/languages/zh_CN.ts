@@ -83,6 +83,12 @@ export const zh_CN: Translation = {
 	[Key.voiceInterval]: "随机播放间隔",
 	[Key.voiceUnavailable]: "语音暂时无法播放",
 	[Key.voiceInteractionRequired]: "点击页面以播放语音",
+	[Key.voiceCharacterList]: "角色列表",
+	[Key.voiceCharactersEnabled]: "已启用 {enabled} / {total} 名角色",
+	[Key.voiceCharacterVoiceCount]: "{count} 条语音",
+	[Key.voiceCharacterLoading]: "语音加载中…",
+	[Key.voiceCharacterNotLoaded]: "语音尚未加载",
+	[Key.voiceCharactersEmpty]: "暂无角色",
 
 	// 公告栏
 	[Key.announcement]: "公告",

@@ -11,6 +11,8 @@ declare global {
 		"fv:playback": CustomEvent<VoiceEvents["fv:playback"]>;
 		"fv:volume": CustomEvent<VoiceEvents["fv:volume"]>;
 		"fv:settings": CustomEvent<VoiceEvents["fv:settings"]>;
+		"fv:character": CustomEvent<VoiceEvents["fv:character"]>;
+		"fv:characters": CustomEvent<VoiceEvents["fv:characters"]>;
 		"fv:error": CustomEvent<VoiceEvents["fv:error"]>;
 	}
 

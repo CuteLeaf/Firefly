@@ -83,6 +83,12 @@ export const ja: Translation = {
 	[Key.voiceInterval]: "ランダム再生間隔",
 	[Key.voiceUnavailable]: "ボイスを再生できません",
 	[Key.voiceInteractionRequired]: "ページをクリックしてボイスを再生",
+	[Key.voiceCharacterList]: "キャラクター一覧",
+	[Key.voiceCharactersEnabled]: "{total} 人中 {enabled} 人が有効",
+	[Key.voiceCharacterVoiceCount]: "ボイス {count} 件",
+	[Key.voiceCharacterLoading]: "ボイスを読み込み中…",
+	[Key.voiceCharacterNotLoaded]: "ボイス未読み込み",
+	[Key.voiceCharactersEmpty]: "キャラクターがいません",
 
 	// お知らせ
 	[Key.announcement]: "お知らせ",

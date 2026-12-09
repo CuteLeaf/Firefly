@@ -84,6 +84,12 @@ export const es: Translation = {
 	[Key.voiceUnavailable]: "La voz no está disponible",
 	[Key.voiceInteractionRequired]:
 		"Haz clic en la página para reproducir la voz",
+	[Key.voiceCharacterList]: "Personajes",
+	[Key.voiceCharactersEnabled]: "{enabled} / {total} personajes activos",
+	[Key.voiceCharacterVoiceCount]: "Frases de voz · {count}",
+	[Key.voiceCharacterLoading]: "Cargando voces…",
+	[Key.voiceCharacterNotLoaded]: "Voces pendientes de carga",
+	[Key.voiceCharactersEmpty]: "Sin personajes",
 
 	// Announcement
 	[Key.announcement]: "Anuncio",

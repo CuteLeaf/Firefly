@@ -4,13 +4,21 @@ import { siteConfig, voiceConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { url } from "@/utils/url-utils";
+import { getVoiceCharacters } from "@/utils/voice-catalog";
 
 interface Props {
 	widgetId: string;
 }
 
 const { widgetId } = Astro.props;
-const { character, playback, ducking } = voiceConfig;
+const { playback, ducking } = voiceConfig;
+const characters = getVoiceCharacters(voiceConfig);
+const enabledCharacters = characters.filter((entry) => entry.defaultEnabled);
+const character = enabledCharacters[0];
+const listId = `${widgetId}-voice-characters`;
+const enabledSummary = i18n(I18nKey.voiceCharactersEnabled);
+const voiceCountFormat = i18n(I18nKey.voiceCharacterVoiceCount);
+const voiceCountPending = i18n(I18nKey.voiceCharacterNotLoaded);
 const volumeId = `${widgetId}-voice-volume`;
 const volumePercent = Math.round(playback.volume * 100);
 const [min, max] = playback.interval;
@@ -28,23 +36,39 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 ---
 
 <firefly-voice-controls
-	class="relative mx-1 mt-2 block border-t border-neutral-300/60 pt-2.5 dark:border-white/10"
+	class="mx-1 mt-2 block"
 	data-off={i18n(I18nKey.voiceOff)}
 	data-on={i18n(I18nKey.voiceOn)}
 	data-playing={i18n(I18nKey.voicePlaying)}
 	data-unavailable={i18n(I18nKey.voiceUnavailable)}
 	data-interaction-required={i18n(I18nKey.voiceInteractionRequired)}
+	data-enabled-summary={enabledSummary}
+	data-voice-count-format={voiceCountFormat}
+	data-voice-count-loading={i18n(I18nKey.voiceCharacterLoading)}
+	data-voice-count-pending={voiceCountPending}
 >
+	<button type="button" class="voice-button voice-list-toggle" data-voice-list-toggle aria-controls={listId} aria-expanded="false" disabled>
+		<span class="voice-list-label">
+			<Icon name="material-symbols:group-outline-rounded" class="text-sm" aria-hidden="true" />
+			{i18n(I18nKey.voiceCharacterList)}
+			<Icon name="material-symbols:expand-more-rounded" class="voice-list-chevron text-sm" aria-hidden="true" />
+		</span>
+	</button>
 	<div class="voice-row flex items-center gap-2">
-		<img src={url(character.avatar)} alt="" width="34" height="34" class="size-[34px] shrink-0 rounded-full object-cover" />
+		<span class="voice-avatar size-[34px]">
+			<Icon name="material-symbols:record-voice-over-outline-rounded" class="voice-avatar-fallback text-base" aria-hidden="true" />
+			<img data-voice-avatar src={character?.avatar ? url(character.avatar) : undefined} hidden={!character?.avatar} alt="" width="34" height="34" />
+		</span>
 		<div class="min-w-0 flex-1">
 			<p class="truncate text-sm font-bold leading-tight text-neutral-800 dark:text-neutral-100">
 				{i18n(I18nKey.voice)}
 			</p>
-			<p class="flex min-w-0 items-center gap-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
-				<span class="truncate">{character.name}</span>
-				<span aria-hidden="true">·</span>
-				<span class="shrink-0" data-voice-status>{i18n(I18nKey.voiceOff)}</span>
+			<p data-voice-character-summary class="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+				{enabledSummary.replace("{enabled}", String(enabledCharacters.length)).replace("{total}", String(characters.length))}
+			</p>
+			<p class="sr-only" aria-live="polite">
+				<span data-voice-character>{character?.name}</span>
+				<span data-voice-status>{i18n(I18nKey.voiceOff)}</span>
 			</p>
 		</div>
 		<button type="button" class="voice-button" data-voice-play disabled title={i18n(I18nKey.voicePlayRandom)} aria-label={i18n(I18nKey.voicePlayRandom)}>
@@ -56,9 +80,51 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 	</div>
 	<p data-voice-error role="status" class="mt-2 text-xs text-neutral-600 dark:text-neutral-300" hidden></p>
 
+	<div id={listId} class="voice-characters" data-voice-characters hidden>
+		{characters.length ? (
+			<ul data-voice-character-rows>
+				{characters.map((character, index) => {
+					const avatar = character.avatar ? url(character.avatar) : undefined;
+					const countId = `${listId}-count-${index}`;
+					const { source } = character;
+					// 直链条数按角色内的 ID 去重，远程清单等管理器加载后再显示。
+					const count = "voices" in source
+						? voiceCountFormat.replace("{count}", String(new Set(source.voices.map((line) => line.id)).size))
+						: voiceCountPending;
+					return (
+						<li class="voice-character-row">
+							<span class="voice-avatar size-8">
+								<Icon name="material-symbols:person-outline-rounded" class="voice-avatar-fallback text-base" aria-hidden="true" />
+								<img data-voice-row-avatar src={avatar} alt="" width="32" height="32" loading="lazy" hidden={!avatar} />
+							</span>
+							<div class="min-w-0 flex-1">
+								<p data-voice-row-name class="truncate text-xs font-medium text-neutral-800 dark:text-neutral-200">{character.name}</p>
+								<p id={countId} data-voice-row-count class="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">{count}</p>
+							</div>
+							<button
+								type="button"
+								role="switch"
+								class="voice-button voice-switch voice-character-switch"
+								data-voice-character-toggle={character.id}
+								aria-label={character.name}
+								aria-describedby={countId}
+								aria-checked={character.defaultEnabled ? "true" : "false"}
+								disabled
+							>
+								<span class="voice-switch-track" aria-hidden="true"></span>
+							</button>
+						</li>
+					);
+				})}
+			</ul>
+		) : (
+			<p class="px-1 py-2 text-xs text-neutral-500 dark:text-neutral-400">{i18n(I18nKey.voiceCharactersEmpty)}</p>
+		)}
+	</div>
+
 	<details class="voice-settings">
 		<summary class="voice-button" title={i18n(I18nKey.voiceSettings)} aria-label={i18n(I18nKey.voiceSettings)}>
-			<span class="voice-settings-label">{i18n(I18nKey.voiceSettings)}</span>
+			<span>{i18n(I18nKey.voiceSettings)}</span>
 			<Icon name="material-symbols:expand-more-rounded" class="voice-chevron text-lg" aria-hidden="true" />
 		</summary>
 		<div class="voice-settings-body grid gap-2.5 px-0.5 pb-1 text-xs text-neutral-700 dark:text-neutral-200">
@@ -91,33 +157,99 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 </firefly-voice-controls>
 
 <script>
+	import type { VoiceCharacterState } from "@/types/voiceConfig";
+
+	function updateAvatar(avatar: HTMLImageElement, source: string | undefined) {
+		avatar.hidden = !source;
+		if (!source) avatar.removeAttribute("src");
+		else if (avatar.getAttribute("src") !== source) avatar.src = source;
+	}
+
 	class FireflyVoiceControls extends HTMLElement {
 		private listeners?: AbortController;
+
+		private connectCharacterList(options: AddEventListenerOptions) {
+			const toggle = this.querySelector<HTMLButtonElement>("[data-voice-list-toggle]");
+			const list = this.querySelector<HTMLElement>("[data-voice-characters]");
+			if (!toggle || !list) return;
+
+			toggle.addEventListener("click", () => {
+				const expanded = list.hidden;
+				list.hidden = !expanded;
+				toggle.setAttribute("aria-expanded", String(expanded));
+			}, options);
+			toggle.disabled = false;
+
+			// 角色行在 Astro 渲染时已生成，重新连接时仅绑定原有节点。
+			const controls = new Map<string, { toggle: HTMLButtonElement; count: HTMLElement }>();
+			for (const button of list.querySelectorAll<HTMLButtonElement>("[data-voice-character-toggle]")) {
+				const characterId = button.dataset.voiceCharacterToggle;
+				const count = button.closest("li")?.querySelector<HTMLElement>("[data-voice-row-count]");
+				if (characterId === undefined || !count) continue;
+				controls.set(characterId, { toggle: button, count });
+				button.addEventListener("click", () => {
+					window.__fireflyVoice?.toggleCharacter(characterId);
+				}, options);
+			}
+
+			return (characters: VoiceCharacterState[]) => {
+				for (const character of characters) {
+					const control = controls.get(character.id);
+					if (!control) continue;
+					control.toggle.disabled = false;
+					control.toggle.setAttribute("aria-checked", String(character.enabled));
+					const count = character.loadStatus === "loading"
+						? this.dataset.voiceCountLoading
+						: character.loadStatus === "error"
+							? this.dataset.unavailable
+							: character.voiceCount === null
+								? this.dataset.voiceCountPending
+								: this.dataset.voiceCountFormat?.replace("{count}", String(character.voiceCount));
+					control.count.textContent = count ?? "";
+				}
+			};
+		}
 
 		connectedCallback() {
 			const toggle = this.querySelector<HTMLButtonElement>("[data-voice-toggle]");
 			const play = this.querySelector<HTMLButtonElement>("[data-voice-play]");
 			const status = this.querySelector<HTMLElement>("[data-voice-status]");
+			const character = this.querySelector<HTMLElement>("[data-voice-character]");
+			const characterSummary = this.querySelector<HTMLElement>("[data-voice-character-summary]");
+			const avatar = this.querySelector<HTMLImageElement>("[data-voice-avatar]");
 			const volume = this.querySelector<HTMLInputElement>("[data-voice-volume]");
 			const volumeValue = this.querySelector<HTMLOutputElement>("[data-voice-volume-value]");
 			const random = this.querySelector<HTMLInputElement>("[data-voice-random]");
 			const ducking = this.querySelector<HTMLInputElement>("[data-voice-ducking]");
 			const error = this.querySelector<HTMLElement>("[data-voice-error]");
-			if (!toggle || !play || !status || !volume || !volumeValue || !random || !ducking || !error) {
+			if (!toggle || !play || !status || !character || !characterSummary || !avatar || !volume || !volumeValue || !random || !ducking || !error) {
 				return;
 			}
 
 			this.listeners?.abort();
 			this.listeners = new AbortController();
 			const options = { signal: this.listeners.signal };
+			const renderCharacters = this.connectCharacterList(options);
 			const render = () => {
 				const state = window.__fireflyVoice?.getState();
 				if (!state?.initialized) return;
 				toggle.disabled = volume.disabled = random.disabled = ducking.disabled = false;
-				play.disabled = !state.enabled;
+				const enabledCount = state.characters.filter((entry) => entry.enabled).length;
+				play.disabled = !state.enabled || enabledCount === 0;
 				toggle.setAttribute("aria-checked", String(state.enabled));
+				const displayCharacter = state.currentCharacterId === null
+					? state.characters.find((entry) => entry.enabled)
+					: state.characters.find((entry) => entry.id === state.currentCharacterId);
+				const characterName = displayCharacter?.name ?? "";
+				if (character.textContent !== characterName) character.textContent = characterName;
+				characterSummary.textContent = this.dataset.enabledSummary
+					?.replace("{enabled}", String(enabledCount))
+					.replace("{total}", String(state.characters.length)) ?? "";
+				updateAvatar(avatar, displayCharacter?.avatar);
+				renderCharacters?.(state.characters);
 				const statusKey = state.isPlaying ? "playing" : state.enabled ? "on" : "off";
-				status.textContent = this.dataset[statusKey] ?? "";
+				const statusText = this.dataset[statusKey] ?? "";
+				if (status.textContent !== statusText) status.textContent = statusText;
 				const percent = Math.round(state.volume * 100);
 				volume.value = String(percent);
 				volumeValue.value = `${percent}%`;
@@ -143,7 +275,7 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 			}, options);
 
 			// 导航栏和侧边栏只渲染同一个管理器的状态。Swup 替换侧边栏时移除旧视图监听。
-			for (const name of ["fv:init", "fv:enabled", "fv:play", "fv:end", "fv:playback", "fv:volume", "fv:settings", "fv:error"]) {
+			for (const name of ["fv:init", "fv:enabled", "fv:play", "fv:end", "fv:playback", "fv:volume", "fv:settings", "fv:character", "fv:characters", "fv:error"]) {
 				window.addEventListener(name, render, options);
 			}
 			render();
@@ -162,10 +294,6 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 <style>
 	.voice-row {
 		min-height: 2.5rem;
-	}
-
-	firefly-voice-controls:has(details:not([open])) .voice-row {
-		padding-inline-end: 1.75rem;
 	}
 
 	.voice-button {
@@ -198,6 +326,88 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 	.voice-option input:focus-visible {
 		outline: 2px solid var(--primary);
 		outline-offset: 2px;
+	}
+
+	.voice-list-toggle {
+		display: flex;
+		width: 100%;
+		min-height: 1.875rem;
+		gap: 0.65rem;
+		margin-bottom: 0.75rem;
+		font-size: 0.75rem;
+	}
+
+	.voice-list-toggle::before,
+	.voice-list-toggle::after {
+		content: "";
+		flex: 1;
+		block-size: 1px;
+		background: color-mix(in srgb, currentColor 24%, transparent);
+	}
+
+	.voice-list-label {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.voice-list-toggle[aria-expanded="true"] .voice-list-chevron {
+		rotate: 180deg;
+	}
+
+	.voice-avatar {
+		display: grid;
+		flex: none;
+		place-items: center;
+		overflow: hidden;
+		border-radius: 50%;
+		color: var(--primary);
+		background: var(--btn-regular-bg);
+	}
+
+	.voice-avatar img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.voice-avatar:has(img:not([hidden])) .voice-avatar-fallback {
+		display: none;
+	}
+
+	.voice-characters {
+		margin-top: 0.6rem;
+		padding: 0.125rem 0.5rem;
+		max-block-size: 19rem;
+		border-radius: 0.75rem;
+		overflow-y: auto;
+		scrollbar-width: thin;
+		background: rgb(255 255 255 / 28%);
+		box-shadow: inset 0 0 0 1px var(--line-divider);
+	}
+
+	:global(.dark) .voice-characters {
+		background: rgb(255 255 255 / 7%);
+	}
+
+	.voice-character-row {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-block-size: 4.125rem;
+		padding-block: 0.45rem;
+	}
+
+	.voice-character-row + .voice-character-row {
+		border-block-start: 1px solid var(--line-divider);
+	}
+
+	.voice-character-row:has([aria-checked="false"]) [data-voice-row-name] {
+		color: var(--color-neutral-600, #525252);
+	}
+
+	:global(.dark) .voice-character-row:has([aria-checked="false"]) [data-voice-row-name] {
+		color: var(--color-neutral-400, #a3a3a3);
 	}
 
 	.voice-switch {
@@ -233,26 +443,38 @@ const interval = intervalFormatter.formatRange(min / divisor, max / divisor);
 		margin-inline-start: 0.9rem;
 	}
 
-	.voice-settings summary {
+	.voice-character-switch {
+		min-width: 2rem;
+		min-height: 2rem;
+	}
+
+	.voice-character-switch .voice-switch-track {
+		width: 1.95rem;
+		height: 1.125rem;
+	}
+
+	.voice-character-switch .voice-switch-track::after {
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+
+	.voice-character-switch[aria-checked="true"] .voice-switch-track::after {
+		margin-inline-start: 0.825rem;
+	}
+
+	.voice-settings {
+		margin-top: 0.35rem;
+	}
+
+	.voice-settings > summary {
 		width: 100%;
+		min-height: 1.875rem;
 		gap: 0.2rem;
 		list-style: none;
 		font-size: 0.75rem;
 	}
 
-	.voice-settings summary::-webkit-details-marker {
-		display: none;
-	}
-
-	.voice-settings:not([open]) summary {
-		position: absolute;
-		inset-inline-end: 0;
-		inset-block-start: 0.75rem;
-		width: 1.75rem;
-		min-width: 0;
-	}
-
-	.voice-settings:not([open]) .voice-settings-label {
+	.voice-settings > summary::-webkit-details-marker {
 		display: none;
 	}
 

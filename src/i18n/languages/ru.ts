@@ -84,6 +84,12 @@ export const ru: Translation = {
 	[Key.voiceUnavailable]: "Голос недоступен",
 	[Key.voiceInteractionRequired]:
 		"Нажмите на страницу, чтобы воспроизвести голос",
+	[Key.voiceCharacterList]: "Персонажи",
+	[Key.voiceCharactersEnabled]: "Включено {enabled} из {total}",
+	[Key.voiceCharacterVoiceCount]: "Реплик · {count}",
+	[Key.voiceCharacterLoading]: "Загрузка реплик…",
+	[Key.voiceCharacterNotLoaded]: "Реплики ожидают загрузки",
+	[Key.voiceCharactersEmpty]: "Нет персонажей",
 
 	// Объявление
 	[Key.announcement]: "Объявление",

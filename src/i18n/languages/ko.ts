@@ -83,6 +83,12 @@ export const ko: Translation = {
 	[Key.voiceInterval]: "무작위 재생 간격",
 	[Key.voiceUnavailable]: "음성을 재생할 수 없습니다",
 	[Key.voiceInteractionRequired]: "페이지를 클릭해 음성을 재생하세요",
+	[Key.voiceCharacterList]: "캐릭터 목록",
+	[Key.voiceCharactersEnabled]: "캐릭터 {enabled}/{total}명 활성화",
+	[Key.voiceCharacterVoiceCount]: "대사 {count}개",
+	[Key.voiceCharacterLoading]: "음성 불러오는 중…",
+	[Key.voiceCharacterNotLoaded]: "음성 불러오기 전",
+	[Key.voiceCharactersEmpty]: "캐릭터 없음",
 
 	// Announcement
 	[Key.announcement]: "공지사항",

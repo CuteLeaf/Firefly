@@ -83,6 +83,12 @@ export const en: Translation = {
 	[Key.voiceInterval]: "Random playback interval",
 	[Key.voiceUnavailable]: "Voice playback is unavailable",
 	[Key.voiceInteractionRequired]: "Click the page to play voice audio",
+	[Key.voiceCharacterList]: "Characters",
+	[Key.voiceCharactersEnabled]: "{enabled} / {total} characters enabled",
+	[Key.voiceCharacterVoiceCount]: "Voice lines · {count}",
+	[Key.voiceCharacterLoading]: "Loading voices…",
+	[Key.voiceCharacterNotLoaded]: "Voices awaiting load",
+	[Key.voiceCharactersEmpty]: "No characters",
 
 	// Announcement
 	[Key.announcement]: "Announcement",

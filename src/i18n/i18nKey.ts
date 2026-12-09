@@ -107,6 +107,12 @@ enum I18nKey {
 	voiceInterval = "voiceInterval",
 	voiceUnavailable = "voiceUnavailable",
 	voiceInteractionRequired = "voiceInteractionRequired",
+	voiceCharacterList = "voiceCharacterList",
+	voiceCharactersEnabled = "voiceCharactersEnabled",
+	voiceCharacterVoiceCount = "voiceCharacterVoiceCount",
+	voiceCharacterLoading = "voiceCharacterLoading",
+	voiceCharacterNotLoaded = "voiceCharacterNotLoaded",
+	voiceCharactersEmpty = "voiceCharactersEmpty",
 
 	themeColor = "themeColor",
 

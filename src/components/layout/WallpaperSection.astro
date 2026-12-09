@@ -371,6 +371,8 @@ const wallpaperPosition = state.isFullscreenMode
             // 键盘控制
             document.addEventListener('keydown', function(e) {
                 if (!isBannerWallpaperMode() || !isCarouselEnabled()) return;
+                // 轮播快捷键不能抢占已聚焦控件的空格键或方向键。
+                if (e.target instanceof Element && e.target.closest('button, input, select, textarea, summary, a[href], [contenteditable]:not([contenteditable="false"])')) return;
                 if (e.key === 'ArrowRight') {
                     var slides = getVisibleSlides();
                     changeToSlide(getCurrentIndex(slides) + 1);
