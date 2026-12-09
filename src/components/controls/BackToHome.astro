@@ -18,6 +18,11 @@ import { url } from "@/utils/url-utils";
 
 <script is:raw is:inline define:vars={{ homeUrl: url("/")}}>
   window.backToHome = function() {
+    // 从首页直接进入文章时，回到原历史项以恢复首页滚动位置。
+    if (window.history.state?.fireflyBackToHome) {
+      window.history.back();
+      return;
+    }
     const url = homeUrl;
     if (window.swup) {
       window.swup.navigate(url);
