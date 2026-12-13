@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import NavIcon from "@/components/layout/NavIcon.astro";
 import { siteConfig } from "@/config";
 import type { NavBarLink } from "@/types/config";
 import { url } from "@/utils/url-utils";
@@ -21,7 +21,7 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
         <header class="mobile-menu-header">
             <span class="mobile-menu-title">{navTitle}</span>
             <button type="button" class="mobile-menu-close" aria-label="关闭菜单">
-                <Icon name="material-symbols:close-rounded" class="text-[1.5rem]" />
+                <NavIcon name="material-symbols:close-rounded" class="text-[1.5rem]" />
             </button>
         </header>
         <nav class="mobile-menu-list">
@@ -37,9 +37,9 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
                                 aria-expanded="false"
                                 aria-controls={`mobile-submenu-${index}`}
                             >
-								{link.icon && <Icon name={link.icon} class="mobile-menu-item-icon" />}
+								{link.icon && <NavIcon name={link.icon} class="mobile-menu-item-icon" />}
                                 <span class="mobile-menu-item-label">{link.name}</span>
-                                <Icon name="material-symbols:keyboard-arrow-down-rounded"
+                                <NavIcon name="material-symbols:keyboard-arrow-down-rounded"
                                       class="mobile-menu-item-arrow"
                                 />
                             </button>
@@ -51,9 +51,9 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
                                         data-nav-href={child.external ? undefined : url(child.url)}
                                         target={child.external ? "_blank" : null}
                                     >
-										{child.icon && <Icon name={child.icon} class="mobile-menu-item-icon" />}
+										{child.icon && <NavIcon name={child.icon} class="mobile-menu-item-icon" />}
                                         <span class="mobile-menu-item-label">{child.name}</span>
-                                        {child.external && <Icon
+                                        {child.external && <NavIcon
                                             name="fa7-solid:arrow-up-right-from-square"
                                             class="mobile-menu-item-external text-[0.9rem] shrink-0"
                                         />}
@@ -69,13 +69,13 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
                             data-nav-href={link.external ? undefined : url(link.url)}
                             target={link.external ? "_blank" : null}
                         >
-							{link.icon && <Icon name={link.icon} class="mobile-menu-item-icon" />}
+							{link.icon && <NavIcon name={link.icon} class="mobile-menu-item-icon" />}
                             <span class="mobile-menu-item-label">{link.name}</span>
-							{!link.external && <Icon
+							{!link.external && <NavIcon
                                 name="material-symbols:chevron-right-rounded"
                                 class="mobile-menu-item-arrow"
                             />}
-							{link.external && <Icon
+							{link.external && <NavIcon
                                 name="fa7-solid:arrow-up-right-from-square"
                                 class="mobile-menu-item-external text-[0.9rem] shrink-0"
                             />}

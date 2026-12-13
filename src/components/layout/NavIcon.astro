@@ -1,0 +1,28 @@
+---
+import { Icon } from "astro-icon/components";
+import { getInlineIcon } from "@/utils/icon-svg";
+
+interface Props {
+	name: string;
+	class?: string;
+}
+
+const { name, class: className } = Astro.props;
+const icon = getInlineIcon(name);
+---
+
+{
+	icon ? (
+		<svg
+			width="1em"
+			height="1em"
+			viewBox={icon.viewBox}
+			class={className}
+			aria-hidden="true"
+			focusable="false"
+			set:html={icon.body}
+		/>
+	) : (
+		<Icon name={name} class={className} />
+	)
+}
