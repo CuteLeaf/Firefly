@@ -1,0 +1,34 @@
+---
+import { getInlineIcon } from "@/utils/icon-svg";
+
+interface Props {
+	name: string;
+	class?: string;
+	"aria-hidden"?: boolean | "true" | "false";
+}
+
+const {
+	name,
+	class: className,
+	"aria-hidden": ariaHidden = "true",
+} = Astro.props;
+const icon = getInlineIcon(name);
+
+// 常驻界面不能引用页面级 <symbol>：Swup 换页会把它随正文一起删掉。
+// 图标名写错时直接失败，避免静默输出空白图标。
+if (!icon) {
+	throw new Error(
+		`NavIcon: 无法解析图标 "${name}"，请检查 src/config/navBarConfig.ts 中的 icon 名称。`,
+	);
+}
+---
+
+<svg
+	width="1em"
+	height="1em"
+	viewBox={icon.viewBox}
+	class={className}
+	aria-hidden={ariaHidden}
+	focusable="false"
+	set:html={icon.body}
+/>

@@ -1,7 +1,7 @@
 ---
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import { Icon } from "astro-icon/components";
+import NavIcon from "@/components/layout/NavIcon.astro";
 import { getCategoryList, getSortedPostsList } from "@/utils/content-utils";
 import { url } from "@/utils/url-utils";
 
@@ -57,7 +57,7 @@ function initialActive(categoryName: string): {
       data-active={initialActive("").active ? "" : undefined}
       aria-label={i18n(I18nKey.home)}
     >
-      <Icon name="material-symbols:home" class="text-lg" />
+      <NavIcon name="material-symbols:home" class="text-lg" />
     </a>
     <a
       href={archiveUrl}
@@ -104,7 +104,7 @@ function initialActive(categoryName: string): {
       aria-label={i18n(I18nKey.more)}
     >
       <span>{i18n(I18nKey.more)}</span>
-      <Icon name="fa7-solid:chevron-right" class="text-sm" />
+      <NavIcon name="fa7-solid:chevron-right" class="text-sm" />
     </a>
   </div>
 </div>
