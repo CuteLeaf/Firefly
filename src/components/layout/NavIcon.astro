@@ -1,5 +1,4 @@
 ---
-import { Icon } from "astro-icon/components";
 import { getInlineIcon } from "@/utils/icon-svg";
 
 interface Props {
@@ -9,20 +8,22 @@ interface Props {
 
 const { name, class: className } = Astro.props;
 const icon = getInlineIcon(name);
+
+// 常驻界面不能引用页面级 <symbol>：Swup 换页会把它随正文一起删掉。
+// 图标名写错时直接失败，避免静默输出空白图标。
+if (!icon) {
+	throw new Error(
+		`NavIcon: 无法解析图标 "${name}"，请检查 src/config/navBarConfig.ts 中的 icon 名称。`,
+	);
+}
 ---
 
-{
-	icon ? (
-		<svg
-			width="1em"
-			height="1em"
-			viewBox={icon.viewBox}
-			class={className}
-			aria-hidden="true"
-			focusable="false"
-			set:html={icon.body}
-		/>
-	) : (
-		<Icon name={name} class={className} />
-	)
-}
+<svg
+	width="1em"
+	height="1em"
+	viewBox={icon.viewBox}
+	class={className}
+	aria-hidden="true"
+	focusable="false"
+	set:html={icon.body}
+/>
