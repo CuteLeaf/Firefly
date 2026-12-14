@@ -48,8 +48,7 @@ export const siteConfig: SiteConfig = {
 	subtitle: "没写完的，都在这",
 
 	// 站点 URL
-	// TODO: 部署后替换为你的 Cloudflare Workers 地址（如 https://xxx.workers.dev）
-	site_url: "https://example.com",
+	site_url: "https://blog.886675.xyz",
 
 	// 站点描述
 	description: "一些没头没尾的日常，吃饭、走路、发呆，偶尔认真。",
