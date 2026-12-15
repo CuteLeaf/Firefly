@@ -22,41 +22,10 @@
     }
 }
 
-/* 移动端横幅优化 - 小屏手机 (320px - 480px) */
-@media (max-width: 480px) {
-    /* Banner wrapper 高度统一 65vh，让主内容区自然覆盖约 10% 横幅 */
-    #wallpaper-wrapper:not(.mobile-hide-banner) {
-        height: 65vh !important;
-        top: 0 !important;
-        transform: none !important;
-    }
-}
-
-/* 移动端横幅优化 - 大屏手机 (481px - 640px) */
-@media (min-width: 481px) and (max-width: 640px) {
-    /* Banner wrapper 高度统一 65vh，让主内容区自然覆盖约 10% 横幅 */
-    #wallpaper-wrapper:not(.mobile-hide-banner) {
-        height: 65vh !important;
-        top: 0 !important;
-        transform: none !important;
-    }
-}
-
-/* 移动端横幅优化 - 超大屏手机/小平板 (641px - 767px) */
-@media (min-width: 641px) and (max-width: 767px) {
-    /* Banner wrapper 高度统一 65vh，让主内容区自然覆盖约 10% 横幅 */
-    #wallpaper-wrapper:not(.mobile-hide-banner) {
-        height: 65vh !important;
-        top: 0 !important;
-        transform: none !important;
-    }
-}
-
-/* 平板设备横幅优化 (768px - 1023px) - Tailwind md 断点 */
-@media (min-width: 768px) and (max-width: 1023px) {
-    /* Banner wrapper 高度统一 65vh，让主内容区自然覆盖约 10% 横幅 */
-    #wallpaper-wrapper:not(.mobile-hide-banner) {
-        height: 65vh !important;
+/* 移动端/平板横幅高度统一跟随 --banner-height-home（与 .content-panel 的 --content-top 同源联动） */
+@media (max-width: 1023px) {
+    html[data-wallpaper-mode="banner"] #wallpaper-wrapper:not(.mobile-hide-banner) {
+        height: var(--banner-height-home) !important;
         top: 0 !important;
         transform: none !important;
     }
@@ -173,48 +142,6 @@
 /* 平板设备当banner被禁用时的布局样式 */
 @media (min-width: 768px) and (max-width: 1023px) {
     }
-
-/* 移动端横屏优化 */
-@media (max-width: 1023px) and (orientation: landscape) {
-    #wallpaper-wrapper:not(.mobile-hide-banner) {
-        top: 0 !important; /* 横屏模式从顶部开始，避免被导航栏覆盖 */
-        height: 65vh !important;
-        transform: none !important; /* 移除桌面端的translateY偏移 */
-    }
-}
-
-/* 基于屏幕高度的banner优化 - 优先显示banner */
-/* 极小高度屏幕 (高度 ≤ 500px) - 仅移动端 */
-@media (max-width: 1023px) and (max-height: 500px) {
-    #wallpaper-wrapper {
-        height: 85vh !important;
-        transform: none !important;
-    }
-}
-
-/* 小高度屏幕 (高度 501px - 600px) - 仅移动端 */
-@media (max-width: 1023px) and (min-height: 501px) and (max-height: 600px) {
-    #wallpaper-wrapper {
-        height: 80vh !important;
-        transform: none !important;
-    }
-}
-
-/* 中等高度屏幕 (高度 601px - 700px) - 仅移动端 */
-@media (max-width: 1023px) and (min-height: 601px) and (max-height: 700px) {
-    #wallpaper-wrapper {
-        height: 75vh !important;
-        transform: none !important;
-    }
-}
-
-/* 横屏模式特殊处理 - 优先显示banner - 仅移动端 */
-@media (max-width: 1023px) and (orientation: landscape) and (max-height: 500px) {
-    #wallpaper-wrapper {
-        height: 90vh !important;
-        transform: none !important;
-    }
-}
 
 /* ============================================
  * Overlay 模式 - 全屏壁纸
