@@ -28,6 +28,7 @@ import {
 import {
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_HOME,
+	BANNER_HEIGHT_HOME_MIN,
 	BANNER_HEIGHT_NON_HOME,
 	BANNER_HEIGHT_NON_HOME_MIN,
 	PAGE_WIDTH,
@@ -486,7 +487,7 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
         configHue,
         "page-width": `${siteConfig.pageWidth ?? PAGE_WIDTH}rem`,
         "navbar-panel-blur": `${navbarPanelBlur}px`,
-        "banner-height-home": `${BANNER_HEIGHT_HOME}vh`,
+        "banner-height-home": `max(${BANNER_HEIGHT_HOME}vh, ${BANNER_HEIGHT_HOME_MIN}px)`,
         "banner-height-non-home": `max(${BANNER_HEIGHT_NON_HOME}vh, ${BANNER_HEIGHT_NON_HOME_MIN}px)`,
         "banner-height": `${BANNER_HEIGHT}vh`,
       }}
