@@ -2,6 +2,7 @@ import { navbarMode } from "@/config";
 import {
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_HOME,
+	BANNER_HEIGHT_HOME_MIN,
 	BANNER_HEIGHT_NON_HOME,
 } from "@/constants/constants";
 import { isBannerMode, isFullscreenMode } from "@/utils/banner-utils";
@@ -12,6 +13,16 @@ const navbar = document.getElementById("navbar-wrapper");
 
 // 动态导航栏：记录上一次滚动位置，用于判断滚动方向（下滑隐藏 / 上滑显示）
 let lastScrollTop = 0;
+
+/** 首页横幅与 Layout.astro 中 max(65vh, 380px) 保持一致，非首页维持原有 45vh 行为 */
+function getBannerHeightPx(isHome: boolean): number {
+	return isHome
+		? Math.max(
+				window.innerHeight * (BANNER_HEIGHT_HOME / 100),
+				BANNER_HEIGHT_HOME_MIN,
+			)
+		: window.innerHeight * (BANNER_HEIGHT_NON_HOME / 100);
+}
 
 /** 优化的滚动处理函数（从 Layout.astro 迁出；visit:end 切页后也会调用） */
 export function scrollFunction(): void {
@@ -56,8 +67,7 @@ export function scrollFunction(): void {
 					? window.innerHeight
 					: 0
 				: isBannerMode()
-					? window.innerHeight *
-						((isHome ? BANNER_HEIGHT_HOME : BANNER_HEIGHT_NON_HOME) / 100)
+					? getBannerHeightPx(isHome)
 					: 0;
 			const overHero = scrollTop < heroBoundary;
 			if (overHero || delta < 0 || scrollTop <= 80) {
@@ -77,9 +87,7 @@ export function scrollFunction(): void {
 			// fullscreen 首页内容在 100lvh（视图顶）；banner 按横幅高度阈值
 			const threshold = isFullscreenMode()
 				? window.innerHeight - 88
-				: window.innerHeight *
-						((isHome ? BANNER_HEIGHT_HOME : BANNER_HEIGHT_NON_HOME) / 100) -
-					88;
+				: getBannerHeightPx(isHome) - 88;
 
 			if (scrollTop >= threshold) {
 				navbar.classList.add("navbar-hidden");
