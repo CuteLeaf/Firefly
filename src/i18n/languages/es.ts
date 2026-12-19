@@ -87,6 +87,16 @@ export const es: Translation = {
 		"Estos son mis amigos: visita sus sitios y conócelos",
 	[Key.searchFriends]: "Buscar amigos...",
 	[Key.friendsEmpty]: "Aún no hay amigos.",
+	[Key.friendExitTitle]: "Vas a visitar un sitio externo",
+	[Key.friendExitNotice]:
+		"Cada sitio externo lo mantiene su propio responsable.",
+	[Key.friendExitStay]: "Quedarse aquí",
+	[Key.friendExitContinue]: "Continuar",
+	[Key.friendExitClose]: "Cerrar",
+	[Key.friendExitInvalid]: "No se pudo abrir este enlace.",
+	[Key.friendExitBack]: "Volver a enlaces de amigos",
+	[Key.friendExitRequiresJs]: "Activa JavaScript para ver el destino.",
+	[Key.friendExitDestination]: "Destino",
 	[Key.booknav]: "Marcadores",
 	[Key.booknavDescription]:
 		"Una selección de sitios útiles, organizados por categorías.",

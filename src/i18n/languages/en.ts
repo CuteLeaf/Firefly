@@ -87,6 +87,16 @@ export const en: Translation = {
 		"Here are my friends, welcome to visit and communicate with each other",
 	[Key.searchFriends]: "Search friends...",
 	[Key.friendsEmpty]: "No friends yet.",
+	[Key.friendExitTitle]: "Continue to an external site",
+	[Key.friendExitNotice]:
+		"External sites are maintained by their own operators.",
+	[Key.friendExitStay]: "Stay here",
+	[Key.friendExitContinue]: "Continue",
+	[Key.friendExitClose]: "Close",
+	[Key.friendExitInvalid]: "This link could not be opened.",
+	[Key.friendExitBack]: "Back to friends",
+	[Key.friendExitRequiresJs]: "Enable JavaScript to view the destination.",
+	[Key.friendExitDestination]: "Destination",
 	[Key.booknav]: "Bookmark Nav",
 	[Key.booknavDescription]:
 		"A curated collection of useful sites, organized by category.",

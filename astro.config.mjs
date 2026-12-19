@@ -250,6 +250,10 @@ export default defineConfig({
 				if (pathname === "/friends/" && !siteConfig.pages.friends) {
 					return false;
 				}
+				// 离站提示依赖访问时的目标地址，不单独索引。
+				if (pathname === "/friends/leave/") {
+					return false;
+				}
 				if (pathname === "/guestbook/" && !siteConfig.pages.guestbook) {
 					return false;
 				}

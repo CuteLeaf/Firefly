@@ -1,0 +1,225 @@
+---
+import { Icon } from "astro-icon/components";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+
+const actionClass = "min-h-10 gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold";
+---
+
+<friend-exit-dialog>
+	<dialog class="friend-exit-dialog card-base shadow-xl" aria-labelledby="friend-exit-title" aria-describedby="friend-exit-description" closedby="any">
+		<form method="dialog" class="p-4 sm:p-5">
+			<header class="flex items-center justify-between gap-2">
+				<h2 id="friend-exit-title" class="text-lg leading-tight font-bold text-90">{i18n(I18nKey.friendExitTitle)}</h2>
+				<button type="submit" class="btn-plain -mt-1 -mr-1 size-9 shrink-0 rounded-lg text-xl" aria-label={i18n(I18nKey.friendExitClose)}>
+					<Icon is:inline name="material-symbols:close-rounded" aria-hidden="true" />
+				</button>
+			</header>
+			<div class="mt-2.5 flex items-center gap-3 rounded-xl border border-(--line-divider) bg-(--btn-card-bg-hover)/65 p-2.5">
+				<div class="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-(--btn-regular-bg) text-xl text-(--btn-content)" aria-hidden="true">
+					<Icon is:inline name="material-symbols:language" />
+					<img data-exit-avatar class="absolute inset-0 size-full object-cover" alt="" hidden />
+				</div>
+				<div class="min-w-0 flex-1">
+					<p class="wrap-anywhere text-sm font-semibold text-90" data-exit-name></p>
+					<p dir="ltr" class="mt-0.5 wrap-anywhere text-left text-xs leading-relaxed text-75" data-exit-address></p>
+				</div>
+			</div>
+			<p id="friend-exit-description" class="mt-2.5 text-xs leading-relaxed text-75" data-exit-details>{i18n(I18nKey.friendExitNotice)}</p>
+			<p id="friend-exit-error" class="mt-2.5 text-sm text-75" data-exit-error hidden>{i18n(I18nKey.friendExitInvalid)}</p>
+			<div class="mt-3.5 grid grid-cols-2 gap-2 max-[330px]:grid-cols-1">
+				<button type="submit" class:list={["btn-plain", actionClass]} data-exit-stay autofocus>{i18n(I18nKey.friendExitStay)}</button>
+				<a class:list={["btn-regular", actionClass]} data-exit-continue data-no-swup target="_blank" rel="noopener noreferrer" hidden>
+					{i18n(I18nKey.friendExitContinue)}
+					{/* 独立于友链卡片中的 SVG 图标。 */}
+					<Icon is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" />
+				</a>
+			</div>
+		</form>
+	</dialog>
+</friend-exit-dialog>
+
+<style>
+	.friend-exit-dialog {
+		position: fixed;
+		inset: 0;
+		width: min(100% - 1.5rem, 26rem);
+		max-height: calc(100dvh - 1.5rem);
+		margin: auto;
+		overflow: auto;
+		overscroll-behavior: contain;
+		/* card-base 会随壁纸模式切换底色与透明度，模糊度沿用站点浮动面板。 */
+		-webkit-backdrop-filter: blur(var(--navbar-panel-blur, var(--blur-lg)));
+		backdrop-filter: blur(var(--navbar-panel-blur, var(--blur-lg)));
+	}
+
+	.friend-exit-dialog::backdrop {
+		background: rgb(0 0 0 / var(--opacity-25, 0.25));
+		-webkit-backdrop-filter: blur(var(--blur-sm, 4px));
+		backdrop-filter: blur(var(--blur-sm, 4px));
+	}
+
+	:global(html:has(.friend-exit-dialog[open])) {
+		overflow: hidden;
+	}
+
+	[data-exit-stay]:has(+ [hidden]) {
+		grid-column: 1 / -1;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.friend-exit-dialog,
+		.friend-exit-dialog::backdrop {
+			--friend-exit-ease: var(--ease-decelerate);
+			--friend-exit-duration: var(--duration-slow);
+			opacity: 0;
+			transition:
+				opacity var(--friend-exit-duration) var(--friend-exit-ease),
+				translate var(--friend-exit-duration) var(--friend-exit-ease),
+				background-color var(--duration-normal) var(--ease-standard);
+		}
+
+		.friend-exit-dialog {
+			translate: 0 var(--translate-md);
+		}
+
+		.friend-exit-dialog[open]:not([data-closing]),
+		.friend-exit-dialog[open]:not([data-closing])::backdrop {
+			--friend-exit-ease: var(--ease-accelerate);
+			--friend-exit-duration: var(--duration-medium);
+			opacity: 1;
+		}
+
+		.friend-exit-dialog[open]:not([data-closing]) {
+			translate: 0 0;
+		}
+
+		@starting-style {
+			.friend-exit-dialog[open]:not([data-closing]),
+			.friend-exit-dialog[open]:not([data-closing])::backdrop {
+				opacity: 0;
+			}
+
+			.friend-exit-dialog[open]:not([data-closing]) {
+				translate: 0 var(--translate-md);
+			}
+		}
+	}
+</style>
+
+<script>
+	import { parseFriendExitDestination } from "@/utils/friend-exit-url";
+
+	class FriendExitDialog extends HTMLElement {
+		private list: HTMLElement | null = null;
+		private trigger?: HTMLAnchorElement;
+
+		connectedCallback(): void {
+			// 在列表容器上委托点击，由所有友链共用一个弹窗。
+			this.list = this.closest<HTMLElement>("[data-friends-list]");
+			this.list?.addEventListener("click", this.handleClick);
+			const dialog = this.querySelector("dialog");
+			dialog?.addEventListener("submit", this.handleDismiss);
+			dialog?.addEventListener("cancel", this.handleDismiss);
+			dialog?.addEventListener("close", this.restoreFocus);
+		}
+
+		disconnectedCallback(): void {
+			this.list?.removeEventListener("click", this.handleClick);
+			const dialog = this.querySelector("dialog");
+			dialog?.removeEventListener("submit", this.handleDismiss);
+			dialog?.removeEventListener("cancel", this.handleDismiss);
+			dialog?.removeEventListener("close", this.restoreFocus);
+			this.list = null;
+			this.trigger = undefined;
+		}
+
+		private readonly handleClick = (event: MouseEvent): void => {
+			if (
+				event.defaultPrevented ||
+				event.button !== 0 ||
+				event.ctrlKey ||
+				event.metaKey ||
+				event.shiftKey ||
+				event.altKey ||
+				!(event.target instanceof Element)
+			) {
+				return;
+			}
+
+			const dialog = this.querySelector("dialog");
+			if (dialog && event.target.closest("[data-exit-continue]")) {
+				if (dialog.hasAttribute("data-closing")) event.preventDefault();
+				else this.dismiss(dialog);
+				return;
+			}
+
+			const card = event.target.closest<HTMLAnchorElement>("a[href][data-friend-exit]");
+			if (!card || typeof dialog?.showModal !== "function") return;
+
+			const destination = parseFriendExitDestination(new URL(card.href).search);
+			const name = card.querySelector("[data-friend-title]")?.textContent?.trim();
+			const cardAvatar = card.querySelector<HTMLImageElement>("[data-friend-avatar]");
+			const avatar = this.querySelector<HTMLImageElement>("[data-exit-avatar]")!;
+			const address = this.querySelector<HTMLElement>("[data-exit-address]")!;
+			const details = this.querySelector<HTMLElement>("[data-exit-details]")!;
+			const error = this.querySelector<HTMLElement>("[data-exit-error]")!;
+			const action = this.querySelector<HTMLAnchorElement>("[data-exit-continue]")!;
+
+			this.querySelector("[data-exit-name]")!.textContent = name || destination?.hostname || "";
+			if (cardAvatar?.currentSrc && cardAvatar.naturalWidth > 0) {
+				avatar.src = cardAvatar.currentSrc;
+				avatar.hidden = false;
+			} else {
+				avatar.hidden = true;
+				avatar.removeAttribute("src");
+			}
+
+			// 显示地址和继续访问按钮共用校验过的 URL，地址本身仅用于核对。
+			address.textContent = destination?.href ?? "";
+			address.hidden = !destination;
+			details.hidden = action.hidden = !destination;
+			error.hidden = Boolean(destination);
+			dialog.setAttribute("aria-describedby", destination ? "friend-exit-description" : "friend-exit-error");
+			if (destination) action.href = destination.href;
+			else action.removeAttribute("href");
+
+			this.trigger = card;
+			dialog.showModal();
+			event.preventDefault();
+		};
+
+		private readonly handleDismiss = (event: Event): void => {
+			if (!(event.currentTarget instanceof HTMLDialogElement)) return;
+			event.preventDefault();
+			this.dismiss(event.currentTarget);
+		};
+
+		private dismiss(dialog: HTMLDialogElement): void {
+			if (!dialog.open || dialog.hasAttribute("data-closing")) return;
+			dialog.setAttribute("data-closing", "");
+
+			// 等淡出完成再离开顶层，遮罩和滚动锁在退场期间继续生效。
+			const fade = dialog.getAnimations?.().find((animation) =>
+				"transitionProperty" in animation && animation.transitionProperty === "opacity",
+			);
+			const finish = () => {
+				dialog.close();
+				dialog.removeAttribute("data-closing");
+			};
+			if (fade) void fade.finished.then(finish, finish);
+			else finish();
+		}
+
+		private readonly restoreFocus = (): void => {
+			// 卡片已经离开 DOM 时，将焦点放回列表的搜索框。
+			const target = this.trigger?.isConnected
+				? this.trigger
+				: this.list?.querySelector<HTMLElement>("[data-search]");
+			this.trigger = undefined;
+			target?.focus({ preventScroll: true });
+		};
+	}
+
+	if (!customElements.get("friend-exit-dialog")) customElements.define("friend-exit-dialog", FriendExitDialog);
+</script>
