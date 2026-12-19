@@ -87,6 +87,17 @@ export const ru: Translation = {
 		"Вот мои друзья, добро пожаловать посетить и общаться друг с другом",
 	[Key.searchFriends]: "Поиск друзей...",
 	[Key.friendsEmpty]: "Друзей пока нет.",
+	[Key.friendExitTitle]: "Вы переходите на внешний сайт",
+	[Key.friendExitNotice]:
+		"Содержимое внешних сайтов поддерживают их владельцы.",
+	[Key.friendExitStay]: "Остаться здесь",
+	[Key.friendExitContinue]: "Продолжить",
+	[Key.friendExitClose]: "Закрыть",
+	[Key.friendExitInvalid]: "Не удалось открыть эту ссылку.",
+	[Key.friendExitBack]: "Вернуться к списку друзей",
+	[Key.friendExitRequiresJs]:
+		"Включите JavaScript, чтобы увидеть адрес перехода.",
+	[Key.friendExitDestination]: "Адрес перехода",
 	[Key.booknav]: "Каталог закладок",
 	[Key.booknavDescription]:
 		"Подборка полезных сайтов, сгруппированных по категориям.",

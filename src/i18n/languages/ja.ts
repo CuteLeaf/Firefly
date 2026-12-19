@@ -87,6 +87,17 @@ export const ja: Translation = {
 		"ここは私の友達です、お互いに訪問して交流することを歓迎します",
 	[Key.searchFriends]: "友達を検索...",
 	[Key.friendsEmpty]: "まだ友達がいません",
+	[Key.friendExitTitle]: "外部サイトに移動します",
+	[Key.friendExitNotice]:
+		"外部サイトの内容は各サイトの運営者が管理しています。",
+	[Key.friendExitStay]: "このサイトにとどまる",
+	[Key.friendExitContinue]: "移動する",
+	[Key.friendExitClose]: "閉じる",
+	[Key.friendExitInvalid]: "このリンクは開けません。",
+	[Key.friendExitBack]: "友達リンクに戻る",
+	[Key.friendExitRequiresJs]:
+		"移動先を確認するには JavaScript を有効にしてください。",
+	[Key.friendExitDestination]: "移動先",
 	[Key.booknav]: "ブックマーク集",
 	[Key.booknavDescription]: "便利なサイトをカテゴリ別に集めました",
 	[Key.searchBooknav]: "ブックマークを検索...",

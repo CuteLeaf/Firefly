@@ -2,6 +2,7 @@
 import { getEntry, render } from "astro:content";
 import Comment from "@components/comment/index.astro";
 import Markdown from "@components/common/Markdown.astro";
+import FriendExitDialog from "@components/friends/FriendExitDialog.astro";
 import { Icon } from "astro-icon/components";
 import {
 	commentConfig,
@@ -12,6 +13,7 @@ import {
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { getFriendExitUrl } from "@/utils/friend-exit-url";
 import "@/styles/pages/common.css";
 import "@/styles/pages/friends.css";
 
@@ -48,7 +50,7 @@ const description =
   <div
     class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32"
   >
-    <div class="card-base z-10 px-9 py-6 relative w-full">
+    <div class="card-base z-10 px-9 py-6 relative w-full" data-friends-list>
       <!-- 页面标题和描述 -->
       <div class="mb-4">
         <div class="page-heading">
@@ -111,9 +113,11 @@ const description =
         {
           items.map((item) => (
             <a
-              href={item.siteurl}
+              href={getFriendExitUrl(item.siteurl)}
               target="_blank"
               rel="noopener noreferrer"
+              data-friend-exit
+              aria-haspopup="dialog"
               data-tags={item.tags?.join(",")}
               class="friend-card group flex items-center gap-3 p-2.5 rounded-xl border border-(--line-divider) hover:border-(--primary) hover:bg-(--card-bg) transition-all duration-300 hover:shadow-lg relative overflow-hidden"
             >
@@ -129,6 +133,7 @@ const description =
               {/* 头像 */}
               <div class="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-black/5 dark:border-white/5 group-hover:scale-105 transition-transform duration-300">
                 <img
+                  data-friend-avatar
                   src={item.imgurl}
                   alt={item.title}
                   class="w-full h-full object-cover"
@@ -137,7 +142,7 @@ const description =
 
               {/* 内容 */}
               <div class="grow min-w-0 flex flex-col justify-center gap-0.5">
-                <div class="font-bold text-base text-neutral-900 dark:text-neutral-100 group-hover:text-(--primary) transition-colors truncate pr-4">
+                <div data-friend-title class="font-bold text-base text-neutral-900 dark:text-neutral-100 group-hover:text-(--primary) transition-colors truncate pr-4">
                   {item.title}
                 </div>
 
@@ -171,6 +176,8 @@ const description =
         <Icon name="material-symbols:search-off-rounded" class="text-4xl mb-3" />
         <div class="text-sm">{i18n(I18nKey.searchNoResults)}</div>
       </div>
+
+      {items.length > 0 && <FriendExitDialog />}
     </div>
   </div>
 

@@ -1,0 +1,69 @@
+---
+import { Icon } from "astro-icon/components";
+import { siteConfig } from "@/config";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { url } from "@/utils/url-utils";
+import "@/styles/pages/common.css";
+
+if (!siteConfig.pages.friends) {
+	return Astro.redirect(url("/404/"));
+}
+
+const title = i18n(I18nKey.friendExitTitle);
+const description = i18n(I18nKey.friendExitNotice);
+const actionClass = "min-h-11 gap-2 rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary)";
+---
+
+<MainGridLayout title={title} description={description}>
+	<meta slot="head" name="robots" content="noindex, nofollow" />
+	<friend-exit class="card-base block px-5 py-6 sm:px-9" data-pagefind-ignore>
+		<div class="page-heading">
+			<div class="page-icon" aria-hidden="true"><Icon name="material-symbols:arrow-outward-rounded" /></div>
+			<h2>{title}</h2>
+		</div>
+		<div class="mt-5" data-exit-details hidden>
+			<p class="text-75">{description}</p>
+			<dl class="mt-4 rounded-xl border border-(--line-divider) px-4 py-3">
+				<dt class="text-sm font-semibold text-75">{i18n(I18nKey.friendExitDestination)}</dt>
+				<dd data-exit-destination dir="ltr" class="mt-1 wrap-anywhere text-left text-sm text-90"></dd>
+			</dl>
+		</div>
+		<p class="mt-5 text-75" data-exit-invalid hidden>{i18n(I18nKey.friendExitInvalid)}</p>
+		<noscript><p class="mt-5 text-75">{i18n(I18nKey.friendExitRequiresJs)}</p></noscript>
+		<div class="mt-6 flex flex-wrap gap-2">
+			<a class:list={["btn-plain", actionClass]} href={url("/friends/")}>
+				<Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+				{i18n(I18nKey.friendExitBack)}
+			</a>
+			<a class:list={["btn-regular", actionClass]} data-exit-continue data-no-swup rel="noreferrer" hidden>
+				{i18n(I18nKey.friendExitContinue)}
+				<Icon name="material-symbols:arrow-outward-rounded" aria-hidden="true" />
+			</a>
+		</div>
+	</friend-exit>
+</MainGridLayout>
+
+<script>
+	import { parseFriendExitDestination } from "@/utils/friend-exit-url";
+
+	class FriendExit extends HTMLElement {
+		connectedCallback(): void {
+			const details = this.querySelector<HTMLElement>("[data-exit-details]")!;
+			const address = this.querySelector<HTMLElement>("[data-exit-destination]")!;
+			const invalid = this.querySelector<HTMLElement>("[data-exit-invalid]")!;
+			const action = this.querySelector<HTMLAnchorElement>("[data-exit-continue]")!;
+			const target = parseFriendExitDestination(window.location.search);
+
+			// 站点静态生成，目标地址只在浏览器校验后写入文本和链接。
+			details.hidden = action.hidden = !target;
+			invalid.hidden = Boolean(target);
+			address.textContent = target?.href ?? "";
+			if (target) action.href = target.href;
+			else action.removeAttribute("href");
+		}
+	}
+
+	if (!customElements.get("friend-exit")) customElements.define("friend-exit", FriendExit);
+</script>
