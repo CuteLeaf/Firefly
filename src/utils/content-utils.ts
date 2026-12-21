@@ -114,11 +114,11 @@ export async function getSeriesPosts(
 	posts: PostForList[];
 	currentIndex: number;
 } | null> {
-	const seriesName = currentPost.data.series.trim();
+	const seriesName = currentPost.data.series?.trim();
 	if (!seriesName) return null;
 
 	const allPosts = await getSortedPostsList();
-	const posts = allPosts.filter((p) => p.data.series.trim() === seriesName);
+	const posts = allPosts.filter((p) => p.data.series?.trim() === seriesName);
 	posts.sort(sortBySeriesOrder);
 
 	const currentIndex = posts.findIndex((p) => p.id === currentPost.id);
@@ -136,7 +136,7 @@ export async function getSeriesList(): Promise<Series[]> {
 
 	const groupMap = new Map<string, PostForList[]>();
 	for (const post of allPosts) {
-		const name = post.data.series.trim();
+		const name = post.data.series?.trim();
 		if (!name) continue;
 		if (!groupMap.has(name)) groupMap.set(name, []);
 		groupMap.get(name)?.push(post);
