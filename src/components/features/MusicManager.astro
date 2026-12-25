@@ -368,9 +368,62 @@ const managerConfigStr = JSON.stringify({
         }
     }
 
+    // ── Shuffle (playlist indices only) ──────────────────────
+    var maxShuffleHistory = 100; // Excludes the current track.
+    var shuffleQueue = [];
+    var shuffleHistory = [];
+    var historyIndex = -1;
+
+    function shuffleTracks() {
+        var queue = state.playlist.map(function (_, index) { return index; });
+        // Fisher-Yates. Consume from the end with pop().
+        for (var i = queue.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var temp = queue[i];
+            queue[i] = queue[j];
+            queue[j] = temp;
+        }
+        return queue;
+    }
+
+    function appendShuffleTrack(index) {
+        shuffleHistory.length = historyIndex + 1;
+        if (shuffleHistory.length > maxShuffleHistory) shuffleHistory.shift();
+        shuffleHistory.push(index);
+        historyIndex = shuffleHistory.length - 1;
+        return index;
+    }
+
+    function recordShuffleTrack(index) {
+        if (shuffleHistory[historyIndex] === index) return;
+        // A manual selection replaces forward history and counts toward this round.
+        appendShuffleTrack(index);
+        var pending = shuffleQueue.indexOf(index);
+        if (pending !== -1) shuffleQueue.splice(pending, 1);
+    }
+
+    function nextShuffleTrack() {
+        if (state.playlist.length === 1) return 0;
+        if (historyIndex + 1 < shuffleHistory.length) {
+            return shuffleHistory[++historyIndex];
+        }
+        if (shuffleQueue.length === 0) {
+            shuffleQueue = shuffleTracks();
+            // Avoid repeating the last track at the start of a new round.
+            var last = shuffleQueue.length - 1;
+            if (historyIndex >= 0 && shuffleQueue[last] === state.currentIndex) {
+                var other = Math.floor(Math.random() * last);
+                shuffleQueue[last] = shuffleQueue[other];
+                shuffleQueue[other] = state.currentIndex;
+            }
+        }
+        return appendShuffleTrack(shuffleQueue.pop());
+    }
+
     // ── Track loading ────────────────────────────────────────
     function loadTrack(index, autoPlay) {
         if (index < 0 || index >= state.playlist.length) return;
+        if (state.playMode === 2) recordShuffleTrack(index);
         state.currentIndex = index;
         var track = state.playlist[index];
         var ver = ++loadVersion;
@@ -422,19 +475,20 @@ const managerConfigStr = JSON.stringify({
         }
     }
 
+    function restartCurrentTrack() {
+        audio.currentTime = 0;
+        audio.play().catch(function (e) {
+            if (e.name === 'AbortError') return;
+            console.warn('Playback failed:', e);
+        });
+    }
+
     function playNext(auto) {
         if (state.playlist.length === 0) return;
-        if (state.playMode === 1 && auto) {
-            audio.currentTime = 0;
-            audio.play().catch(function (e) {
-                if (e.name === 'AbortError') return;
-                console.warn('Playback failed:', e);
-            });
-            return;
-        }
+        if (state.playMode === 1 && auto) return restartCurrentTrack();
         var nextIndex;
         if (state.playMode === 2) {
-            nextIndex = Math.floor(Math.random() * state.playlist.length);
+            nextIndex = nextShuffleTrack();
         } else {
             nextIndex = (state.currentIndex + 1) % state.playlist.length;
         }
@@ -445,7 +499,8 @@ const managerConfigStr = JSON.stringify({
         if (state.playlist.length === 0) return;
         var prevIndex;
         if (state.playMode === 2) {
-            prevIndex = Math.floor(Math.random() * state.playlist.length);
+            if (historyIndex <= 0) return restartCurrentTrack();
+            prevIndex = shuffleHistory[--historyIndex];
         } else {
             prevIndex = (state.currentIndex - 1 + state.playlist.length) % state.playlist.length;
         }
@@ -454,6 +509,10 @@ const managerConfigStr = JSON.stringify({
 
     function setPlayMode(mode) {
         state.playMode = mode;
+        shuffleHistory = [];
+        historyIndex = -1;
+        shuffleQueue = mode === 2 ? shuffleTracks() : [];
+        if (mode === 2 && state.playlist.length) recordShuffleTrack(state.currentIndex);
         emit('fm:mode', { playMode: mode });
     }
 
@@ -590,10 +649,7 @@ const managerConfigStr = JSON.stringify({
                 // Apply volume
                 audio.volume = state.volume;
 
-                var startIndex = 0;
-                if (state.playMode === 2) {
-                    startIndex = Math.floor(Math.random() * state.playlist.length);
-                }
+                var startIndex = state.playMode === 2 ? nextShuffleTrack() : 0;
 
                 state.initialized = true;
 
