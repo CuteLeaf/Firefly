@@ -4,6 +4,8 @@ Firefly renders Markdown directives for code hosting platforms (`::github`, `::c
 
 ![GitHub and CNB card examples](./images/code-host-cards.png)
 
+The CNB card uses the official CNB symbol (from <https://docs.cnb.cool/zh/logo.html>) as a CSS mask in the brand color.
+
 ## Structure
 
 - `src/utils/code-host-card/types.ts` — shared target, cache value and platform definition types.

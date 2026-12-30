@@ -62,7 +62,6 @@ function getAvatarUrl(
 export const cnbPlatform: CodeHostCardPlatformDefinition = {
 	label: "CNB",
 	logoClass: "cnb-logo",
-	logoText: "CNB",
 	repositoryPattern: /^[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)+$/,
 	userPattern: /^[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)*$/,
 	getResourceUrl,
