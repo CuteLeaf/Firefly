@@ -13,6 +13,13 @@ export type CodeHostCardFetcherMap = Record<
 	CodeHostCardFetcher
 >;
 
+export class NonPublicRepositoryError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "NonPublicRepositoryError";
+	}
+}
+
 export function normalizeText(value: unknown): string | null {
 	if (typeof value !== "string") return null;
 	const normalized = value.replace(/\s+/g, " ").trim();

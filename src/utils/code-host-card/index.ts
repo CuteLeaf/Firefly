@@ -130,7 +130,7 @@ export function resolveCodeHostCardTarget(
 
 	if (type === "issue" || type === "pr") {
 		const number = getProperty(properties, "number");
-		if (!number || !/^\d+$/.test(number)) {
+		if (!number || !/^[1-9]\d*$/.test(number)) {
 			return {
 				ok: false,
 				message: `Invalid number. ("number" attribute must be a positive integer for "${type}" cards.)`,
@@ -148,7 +148,7 @@ export function resolveCodeHostCardTarget(
 		return {
 			ok: true,
 			target: { type, repo, tag },
-			key: `${platform}:release:${repo.toLowerCase()}@${tag ?? "latest"}`,
+			key: `${platform}:release:${repo.toLowerCase()}@${tag === undefined ? "latest" : `tag:${tag}`}`,
 		};
 	}
 
@@ -156,7 +156,7 @@ export function resolveCodeHostCardTarget(
 	return {
 		ok: true,
 		target: { type: "commit", repo, ref },
-		key: `${platform}:commit:${repo.toLowerCase()}@${ref ?? "HEAD"}`,
+		key: `${platform}:commit:${repo.toLowerCase()}@${ref === undefined ? "HEAD" : `ref:${ref}`}`,
 	};
 }
 

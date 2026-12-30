@@ -33,6 +33,9 @@ function getResourceUrl(
 		}
 		case "commit": {
 			if (typeof data?.url === "string" && data.url.length > 0) return data.url;
+			if (target.ref) {
+				return `${BASE_URL}/${repo}/commit/${encodeURIComponent(target.ref)}`;
+			}
 			return `${BASE_URL}/${repo}/commits`;
 		}
 	}

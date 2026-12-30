@@ -5,6 +5,7 @@ import type {
 import {
 	type CodeHostCardFetcherMap,
 	firstLine,
+	NonPublicRepositoryError,
 	normalizeText,
 	requireNumber,
 	requireRepo,
@@ -40,6 +41,30 @@ async function fetchGithubJson(pathname: string): Promise<any> {
 	return response.json();
 }
 
+const publicRepoCache = new Map<string, Promise<any>>();
+
+async function getPublicGithubRepo(owner: string, name: string): Promise<any> {
+	const key = `${owner}/${name}`.toLowerCase();
+	let pending = publicRepoCache.get(key);
+	if (!pending) {
+		pending = fetchGithubJson(
+			`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
+		).then((data) => {
+			if (
+				data.private === true ||
+				(typeof data.visibility === "string" && data.visibility !== "public")
+			) {
+				throw new NonPublicRepositoryError(
+					`GitHub repository ${owner}/${name} is not public; refusing to cache card data`,
+				);
+			}
+			return data;
+		});
+		publicRepoCache.set(key, pending);
+	}
+	return pending;
+}
+
 function stripEmojiShortcodes(value: string): string | null {
 	return normalizeText(value.replace(/:[a-zA-Z0-9_]+:/g, ""));
 }
@@ -49,9 +74,7 @@ async function fetchRepo(
 ): Promise<CodeHostCardData> {
 	const repo = requireRepo(target);
 	const [owner, name] = repo.split("/");
-	const data = await fetchGithubJson(
-		`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
-	);
+	const data = await getPublicGithubRepo(owner, name);
 	return {
 		description:
 			typeof data.description === "string"
@@ -73,6 +96,7 @@ async function fetchIssue(
 	const repo = requireRepo(target);
 	const number = requireNumber(target);
 	const [owner, name] = repo.split("/");
+	await getPublicGithubRepo(owner, name);
 	const data = await fetchGithubJson(
 		`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/issues/${encodeURIComponent(number)}`,
 	);
@@ -92,6 +116,7 @@ async function fetchPullRequest(
 	const repo = requireRepo(target);
 	const number = requireNumber(target);
 	const [owner, name] = repo.split("/");
+	await getPublicGithubRepo(owner, name);
 	const data = await fetchGithubJson(
 		`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls/${encodeURIComponent(number)}`,
 	);
@@ -112,6 +137,7 @@ async function fetchRelease(
 ): Promise<CodeHostCardData> {
 	const repo = requireRepo(target);
 	const [owner, name] = repo.split("/");
+	await getPublicGithubRepo(owner, name);
 	const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/releases`;
 	const data = await fetchGithubJson(
 		target.tag
@@ -134,6 +160,7 @@ async function fetchCommit(
 ): Promise<CodeHostCardData> {
 	const repo = requireRepo(target);
 	const [owner, name] = repo.split("/");
+	await getPublicGithubRepo(owner, name);
 	const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/commits`;
 	let data: any;
 	if (target.ref) {

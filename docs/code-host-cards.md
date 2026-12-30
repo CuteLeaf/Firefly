@@ -13,7 +13,7 @@ The CNB card uses the official CNB symbol (from <https://docs.cnb.cool/zh/logo.h
 - `src/utils/code-host-card/index.ts` — platform registry (`CODE_HOST_PLATFORM_IDS`, `CODE_HOST_CARD_PLATFORMS`), attribute resolution, cache keys and formatting helpers.
 - `src/plugins/rehype-component-code-host-card.mjs` — generic card renderer. `createCodeHostCardComponent(platform)` is mapped to directives in `astro.config.mjs` using the registry, so directives are registered automatically.
 - `scripts/code-host-card-fetchers/<platform>.ts` — build-time fetchers for the six resource types, registered in `scripts/code-host-card-fetchers/index.ts`. The registry is typed as `Record<CodeHostPlatform, CodeHostCardFetcherMap>`, so type-check fails if a platform or resource type is missing.
-- `scripts/generate-code-host-card-data.ts` — scans `src/content` for registered directives, resolves targets through the shared registry, fetches each unique key and writes `src/constants/code-host-card-data.json`. On failure the previous cache entry is kept; without cache the card renders placeholders.
+- `scripts/generate-code-host-card-data.ts` — scans `src/content` for registered directives outside code blocks, resolves targets through the shared registry, fetches each unique key and writes `src/constants/code-host-card-data.json`. Runs are serialized with a lock file and the cache is published with an atomic temp-file rename; on failure the previous cache entry is kept, after repeated transient failures the platform is skipped for the rest of the run, and without cache the card renders placeholders.
 - `src/components/features/GithubCardManager.astro` — GitHub-only browser refresh for repository stars/forks. All other data is static at build time. Platform-specific client enhancers must scope themselves with `data-platform` and `data-type`.
 - `src/styles/markdown-extend.styl` — shared card layout plus per-platform logo classes (`.github-logo`, `.cnb-logo`).
 
@@ -27,6 +27,7 @@ The CNB card uses the official CNB symbol (from <https://docs.cnb.cool/zh/logo.h
 
 ## Cache and render contract
 
-- Cache keys are `{platform}:{type}:{repo}` for repositories, `{platform}:{type}:{repo}#{number}` for issues/PRs, `{platform}:release:{repo}@{tag|latest}` for releases, `{platform}:commit:{repo}@{ref|HEAD}` for commits and `{platform}:user:{user}` for users. Repository/user keys lower-case the path; tag and ref keep their original case.
+- Cache keys are `{platform}:{type}:{repo}` for repositories, `{platform}:{type}:{repo}#{number}` for issues/PRs, `{platform}:release:{repo}@{latest|tag:<tag>}` for releases, `{platform}:commit:{repo}@{HEAD|ref:<ref>}` for commits and `{platform}:user:{user}` for users. Repository/user keys lower-case the path; tag and ref keep their original case. Omitted `tag`/`ref` and explicitly provided values such as `latest`/`HEAD` intentionally resolve to distinct keys.
+- Only public repositories are cached: GitHub fetchers check repository visibility before caching data for any resource, and CNB rejects non-public repository payloads.
 - The renderer reads only the normalized cache fields and the resolved target. It never calls platform APIs; fetchers are the only place that knows platform payload shapes.
 - Keep platform-specific code in its own definition/fetcher modules. Shared modules should stay free of `if (platform === ...)` branches.

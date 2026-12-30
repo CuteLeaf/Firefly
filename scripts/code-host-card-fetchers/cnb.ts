@@ -5,6 +5,7 @@ import type {
 import {
 	type CodeHostCardFetcherMap,
 	firstLine,
+	NonPublicRepositoryError,
 	normalizeText,
 	requireNumber,
 	requireRepo,
@@ -47,6 +48,14 @@ async function fetchRepo(
 ): Promise<CodeHostCardData> {
 	const repo = requireRepo(target);
 	const data = await fetchCnbJson<Record<string, any>>(`/${encodePath(repo)}`);
+	if (
+		typeof data.visibility_level === "string" &&
+		data.visibility_level.toLowerCase() !== "public"
+	) {
+		throw new NonPublicRepositoryError(
+			`CNB repository ${repo} is not public; refusing to cache card data`,
+		);
+	}
 	return {
 		description: normalizeText(data.description),
 		language:
