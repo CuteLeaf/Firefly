@@ -11,17 +11,70 @@ series: "Firefly 功能示例2"
 seriesOrder: 2
 ---
 
-## GitHub 仓库卡片
+## GitHub 卡片
 
-您可以添加链接到 GitHub 仓库的动态卡片，在页面加载时，仓库信息会从 GitHub API 获取。
+通过 `::github` 指令插入 GitHub 卡片。`type` 指定资源类型，省略时默认为 `repo`：
+
+| `type` | 必填属性 | 可选属性 | 说明 |
+| --- | --- | --- | --- |
+| `repo` | `repo` | - | 仓库卡片（默认） |
+| `issue` | `repo`、`number` | - | Issue 卡片 |
+| `pr` | `repo`、`number` | - | Pull Request 卡片 |
+| `release` | `repo` | `tag` | Release 卡片，省略 `tag` 取最新 |
+| `commit` | `repo` | `ref` | Commit 卡片，省略 `ref` 取默认分支最新提交 |
+| `user` | `user` | - | 用户 / 组织卡片 |
+
+原有的 `::github{repo="CuteLeaf/Firefly"}` 写法保持兼容：
 
 ::github{repo="CuteLeaf/Firefly"}
 
-使用代码 `::github{repo="CuteLeaf/Firefly"}` 创建 GitHub 仓库卡片。
+::github{type="issue" repo="CuteLeaf/Firefly" number="529"}
+
+::github{type="user" user="CuteLeaf"}
+
+完整写法（属性顺序不限）：
 
 ```markdown
 ::github{repo="CuteLeaf/Firefly"}
+::github{type="issue" repo="CuteLeaf/Firefly" number="1"}
+::github{type="pr" repo="CuteLeaf/Firefly" number="344"}
+::github{type="release" repo="CuteLeaf/Firefly"}
+::github{type="release" repo="CuteLeaf/Firefly" tag="v6.17.0"}
+::github{type="commit" repo="CuteLeaf/Firefly" ref="master"}
+::github{type="commit" repo="CuteLeaf/Firefly"}
+::github{type="user" user="CuteLeaf"}
 ```
+
+GitHub 数据通过 GitHub API 获取，可配置 `GITHUB_TOKEN` 提高限额。卡片数据缓存到 `src/constants/code-host-card-data.json`，新增或修改卡片后运行 `pnpm cards`（或 `pnpm build`）重新生成。GitHub 仓库卡片的 star/fork 还会在页面加载时由浏览器实时更新。
+
+## CNB 卡片
+
+通过 `::cnb` 指令插入 CNB 卡片。`type` 与属性的含义同 GitHub 卡片，省略 `type` 时默认为 `repo`；CNB 的 `repo` 支持多级路径（例如 `cnb/plugins/market`）：
+
+::cnb{repo="cnb/feedback"}
+
+::cnb{type="issue" repo="cnb/feedback" number="1"}
+
+::cnb{type="release" repo="cnb/feedback" tag="1.0"}
+
+::cnb{type="commit" repo="cnb/feedback"}
+
+::cnb{type="pr" repo="cnb/feedback" number="138"}
+
+完整写法（属性顺序不限）：
+
+```markdown
+::cnb{repo="cnb/feedback"}
+::cnb{type="issue" repo="cnb/feedback" number="1"}
+::cnb{type="pr" repo="cnb/feedback" number="138"}
+::cnb{type="release" repo="cnb/feedback"}
+::cnb{type="release" repo="cnb/feedback" tag="1.0"}
+::cnb{type="commit" repo="cnb/feedback"}
+::cnb{type="commit" repo="cnb/feedback" ref="main"}
+::cnb{type="user" user="cnb"}
+```
+
+CNB 数据在构建时从 `cnb.cool` 公开页面读取，不需要 token；卡片数据同样缓存到 `src/constants/code-host-card-data.json`，新增或修改卡片后运行 `pnpm cards`（或 `pnpm build`）重新生成，重新构建后数据会刷新。
 
 ## 提醒框(Admonitions)配置
 

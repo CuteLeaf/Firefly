@@ -1,13 +1,14 @@
 ---
-// GitHub 卡片客户端管理器
+// GitHub 仓库卡片客户端管理器
 //
-// 构建期只在 github-card-data.json 里缓存「静态兜底信息」（description / language /
-// avatarUrl / license），forks / stars 由浏览器运行时向 api.github.com 请求一次，
+// 构建期只在 code-host-card-data.json 里缓存「静态兜底信息」（description / language /
+// avatarUrl / license / stars / forks），浏览器运行时仍向 api.github.com 请求一次
+// 以刷新 forks / stars，
 // 写入 localStorage 缓存（24h 过期后重新请求）；请求失败则回退到构建期的静态信息。
 // 复用 markdown-extend.styl 里已存在的 .fetch-waiting / .fetch-error / pulsate 状态样式。
 ---
 <script>
-  import { formatCount } from "@/utils/github-card-utils";
+  import { formatCount } from "@/utils/code-host-card/index";
 
   const CACHE_KEY_PREFIX = "github-card:";
   const CACHE_TTL = 24 * 60 * 60 * 1000; // 24h
@@ -132,7 +133,9 @@
 
   function enhanceCards(): void {
     document
-      .querySelectorAll<HTMLElement>(".card-github[repo]")
+      .querySelectorAll<HTMLElement>(
+        '.card-github[data-platform="github"][data-type="repo"][repo]',
+      )
       .forEach((card) => {
         const repo = card.getAttribute("repo");
         if (repo) enhanceCard(card, repo);

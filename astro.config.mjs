@@ -40,7 +40,7 @@ import {
 } from "./src/config";
 import I18nKey from "./src/i18n/i18nKey";
 import { i18n } from "./src/i18n/translation";
-import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
+import { createCodeHostCardComponent } from "./src/plugins/rehype-component-code-host-card.mjs";
 import { rehypeDiagramPanZoom } from "./src/plugins/rehype-diagram-panzoom.mjs";
 import rehypeEmailProtection from "./src/plugins/rehype-email-protection.mjs";
 import rehypeExternalLinks from "./src/plugins/rehype-external-links.mjs";
@@ -55,6 +55,7 @@ import { remarkMermaid } from "./src/plugins/remark-mermaid.js";
 import { remarkPlantuml } from "./src/plugins/remark-plantuml.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 import { remarkWikiLink } from "./src/plugins/remark-wiki-link.js";
+import { CODE_HOST_PLATFORM_IDS } from "./src/utils/code-host-card/index.ts";
 import { collectUsedFontCssVars } from "./src/utils/fontHelper";
 
 if (process.env.NODE_ENV === "development") {
@@ -324,7 +325,12 @@ export default defineConfig({
 					rehypeComponents,
 					{
 						components: {
-							github: GithubCardComponent,
+							...Object.fromEntries(
+								CODE_HOST_PLATFORM_IDS.map((platform) => [
+									platform,
+									createCodeHostCardComponent(platform),
+								]),
+							),
 						},
 					},
 				],
